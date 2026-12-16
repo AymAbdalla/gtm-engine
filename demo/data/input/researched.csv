@@ -1,0 +1,3 @@
+account_id,first_name,last_name,title,email,email_status,email_score,phone,linkedin_url,country,timezone,status,last_touch_date,sequence,tags,notes
+A01,Dana,Okafor,Chief Financial Officer,dana.okafor@northpine-logistics.example,verified,97,+1-312-555-0151,https://linkedin.example/in/dana-okafor,US,,active,,,,
+A11,Joel,Harrington,CFO,joel.harrington@harborline-freight.example,verified,97,,https://linkedin.example/in/joel-harrington,US,,active,,,,

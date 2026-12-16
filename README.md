@@ -6,9 +6,17 @@ Ten GTM engineering skills for Claude Code and Codex, packaged as the `aym-gtm` 
 
 Every skill reads and writes plain files (CSV, JSON, Markdown) in one workspace folder, and works with any CRM, sequencer or data vendor. Nothing sends a message, enrolls anyone or writes to a live system. A script does the checking and a person makes every decision that can't be undone.
 
+**Start here:** see all ten skills work as one system on made-up data, in one command from the repository root (Python 3 on macOS or Linux, nothing to install):
+
+```
+python3 demo/run_demo.py
+```
+
+[The demo page](demo/README.md) explains each step, what is prefilled, and how to run the steps one at a time.
+
 **Case study:** [how these skills were built, tested and fixed](docs/case-study.md), with the evidence for each claim and its limits.
 
-**Built with:** Python 3.13 scripts and 365 unit tests (unittest), CSV, JSON and Markdown workspace files, Markdown agent skills that install in Claude Code and Codex, and GitHub Actions running the tests on every push and pull request.
+**Built with:** Python 3.13 scripts and 383 unit tests (unittest), CSV, JSON and Markdown workspace files, Markdown agent skills that install in Claude Code and Codex, and GitHub Actions running the tests on every push and pull request.
 
 ## Install
 
@@ -58,14 +66,14 @@ Each skill folder has a `SKILL.md`, reference files, its scripts and a made-up e
 
 - **Pressure tests (Oct 21, 2026).** Each skill was run by separate helper sessions on five kinds of case: a normal request, an ambiguous one, a broken input, a missing tool and a request it should not take. The helpers were not fully isolated from the session running them, so this is a strong check, not an outside one. 49 of 50 cases passed. The failure was `play-build` choosing a daily cap and dates itself on an ambiguous request instead of asking. Four more skills (`daily-plan`, `crm-sync`, `funnel-review`, `motion-map`) passed while assuming a default instead of asking, and `signal-score` once marked an account playable on research interest alone.
 - **Quality review and fixes (Oct 22, 2026).** A skill-by-skill review led to one shared ICP-fit rule and to open deals being protected end to end, plus smaller fixes, including all of the findings above. A second, AI-assisted review pass then found seven more problems, and those were fixed too. Five reruns of the affected cases passed.
-- **Tests.** 365 unit tests cover the scripts, the rules shared across skills and each example workspace.
+- **Tests.** 383 unit tests cover the scripts, the rules shared across skills, each example workspace and the connected demo.
 
 ## Tests
 
 From the repository root, with Python 3 (checked with 3.13):
 
 ```
-python3 -m unittest discover -s tests -p "test_gtm_*.py"
+python3 -m unittest discover -b -s tests -p "test_gtm_*.py"
 ```
 
 ## License

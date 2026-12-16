@@ -25,7 +25,7 @@ The accounts export may also carry `owner`, `relationship` and `status` (active,
 | File | Columns | Use |
 |---|---|---|
 | `to-crm.csv` | `row_id, action, object, record_id, field, current_value, new_value, reason, evidence, pilot` | The CRM plan. `action` is update, create or log. `pilot` is `yes` on the first rows. |
-| `to-book.csv` | `person_id, account_id, crm_id`, the mapped fields, `tags` | A source file for account-book. Only changed fields are filled; blanks change nothing. New people from the CRM have a blank `person_id`. |
+| `to-book.csv` | `person_id, account_id, crm_id`, the mapped fields, `tags` | A source file for account-book: copy it to `input/crm-updates.csv` and list that first in `gtm.json` → `book.sources`, so the CRM's newer values win. Only changed fields are filled; blanks change nothing. New people from the CRM have a blank `person_id`. |
 | `to-book-reasons.csv` | `person_id, crm_id, field, book_value, new_value, reason` | Why each book change is there. |
 | `to-book-accounts.csv` | `account_id, crm_id, status, owner, relationship, reason` | Account changes from the CRM. Copy it to `input/account-updates.csv` for account-book. |
 | `to-log.csv` | the log columns | CRM activity to append to `log/activity.csv`, with `source` set to `import`. |

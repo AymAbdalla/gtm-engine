@@ -151,13 +151,30 @@ def _nth_sunday(year, month, n):
     return d + timedelta(weeks=n - 1)
 
 
+def unknown_zone_message(tz_name):
+    """Why a zone name could not be used, and what to do about it."""
+    msg = f"daily.user_timezone {tz_name!r} is not a known time zone"
+    has_data = False
+    if ZoneInfo is not None:
+        try:
+            ZoneInfo("UTC")
+            has_data = True
+        except Exception:
+            pass
+    if not has_data and tz_name not in FALLBACK_TZ:
+        msg += (" (this Python has no time-zone data, so only the built-in North American zones and UTC work; "
+                "install the data with `pip install tzdata`)")
+    return msg
+
+
 def utc_offset(tz_name, day):
-    """UTC offset for a named zone on a date (at local noon). None when the zone is unknown."""
+    """UTC offset for a named zone on a date (at local noon). None when the zone is unknown.
+    Uses the built-in table when Python has no time-zone data (a stock Windows install has none)."""
     if ZoneInfo is not None:
         try:
             return datetime.combine(day, time(12), ZoneInfo(tz_name)).utcoffset()
         except Exception:
-            return None
+            pass
     if tz_name not in FALLBACK_TZ:
         return None
     hours, dst = FALLBACK_TZ[tz_name]
@@ -240,7 +257,7 @@ class Workspace:
         self.owner = str(owner).strip().lower()
         self.user_tz = self.d["user_timezone"]
         if utc_offset(self.user_tz, today) is None:
-            raise ValueError(f"daily.user_timezone {self.user_tz!r} is not a known time zone")
+            raise ValueError(unknown_zone_message(self.user_tz))
         book = self.root / "book" / "people.csv"
         if not book.exists():
             raise ValueError("book/people.csv is missing. Build the book with account-book first.")
@@ -932,7 +949,10 @@ def today_in_user_zone(root):
         except json.JSONDecodeError:
             pass
     now = datetime.now(timezone.utc)
-    return (now + utc_offset(tz, now.date())).date(), tz
+    offset = utc_offset(tz, now.date())
+    if offset is None:
+        raise ValueError(unknown_zone_message(tz))
+    return (now + offset).date(), tz
 
 
 def render_plan(ws, day, plan):
@@ -1144,7 +1164,11 @@ def main(argv=None):
         if day is None:
             ap.error("--today must be YYYY-MM-DD")
     else:
-        day, tz = today_in_user_zone(Path(args.workspace))
+        try:
+            day, tz = today_in_user_zone(Path(args.workspace))
+        except ValueError as exc:
+            print(f"FAILED: {exc}" if args.nudge else f"error: {exc}", file=sys.stdout if args.nudge else sys.stderr)
+            return 1 if args.nudge else 2
         date_note = f"No date was given, so this is the plan for today, {day.isoformat()} in {tz}."
     try:
         ws = Workspace(args.workspace, day)

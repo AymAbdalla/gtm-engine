@@ -51,8 +51,14 @@ def default_timestamp(today, workspace, utc_offset):
     if cfg_path.exists():
         tz = (json.loads(cfg_path.read_text(encoding="utf-8-sig")).get("daily") or {}).get("user_timezone")
     if tz and ZoneInfo is not None:
-        return dt.datetime.combine(today, dt.time(12), ZoneInfo(tz)).isoformat()
-    raise ValueError("cannot work out your UTC offset: pass --utc-offset=-04:00, or --sent-at")
+        try:
+            return dt.datetime.combine(today, dt.time(12), ZoneInfo(tz)).isoformat()
+        except Exception:
+            raise ValueError(f"cannot use daily.user_timezone {tz!r} from gtm.json: check the name, or pass "
+                             "--utc-offset=-04:00 or --sent-at (if this Python has no time-zone data, "
+                             "`pip install tzdata` also fixes it)") from None
+    raise ValueError("cannot work out your UTC offset: pass --utc-offset=-04:00 or --sent-at "
+                     "(if this Python has no time-zone data, `pip install tzdata` also fixes it)")
 
 
 def plan_rows(drafts, drafts_path, log_rows, timestamp, approximate):

@@ -38,6 +38,13 @@ def draft(body=GOOD_BODY, subject="Brightmill month end", sent=" ", **fields):
     return "\n".join(lines) + "\n"
 
 
+def load_lint():
+    spec_l = importlib.util.spec_from_file_location("lint_copy_direct", SKILL / "scripts/lint_copy.py")
+    mod = importlib.util.module_from_spec(spec_l)
+    spec_l.loader.exec_module(mod)
+    return mod
+
+
 def run(text):
     d = lint.parse_drafts(text)
     assert len(d) == 1
@@ -81,6 +88,38 @@ class CopyRules(unittest.TestCase):
     def test_unbacked_number_fails(self):
         r = run(draft(body=GOOD_BODY.replace("3 days", "5 days")))
         self.assertIn("number '5' is not in the proof line or the sourced fact", r["fails"])
+
+    def test_a_sourced_date_backs_its_day_without_the_leading_zero(self):
+        # Found by the connected demo: why_now "2026-10-05" must back "October 5" in the body.
+        body = GOOD_BODY.replace("October 20", "October 5")
+        r = run(draft(body=body, why_now="Brightmill posted an AP lead opening on 2026-10-05.", source_date="2026-10-05"))
+        self.assertFalse([f for f in r["fails"] if "number" in f], r["fails"])
+        r = run(draft(body=body.replace("October 5", "October 6"),
+                      why_now="Brightmill posted an AP lead opening on 2026-10-05.", source_date="2026-10-05"))
+        self.assertIn("number '6' is not in the proof line or the sourced fact", r["fails"])
+        # The date backs only the day written next to its month, never a bare "5" elsewhere (review, Oct 24).
+        r = run(draft(body=body.replace("3 days", "5 days"),
+                      why_now="Brightmill posted an AP lead opening on 2026-10-05.", source_date="2026-10-05"))
+        self.assertIn("number '5' is not in the proof line or the sourced fact", r["fails"])
+        r = run(draft(body=body.replace("October 5", "November 5"),
+                      why_now="Brightmill posted an AP lead opening on 2026-10-05.", source_date="2026-10-05"))
+        self.assertIn("number '5' is not in the proof line or the sourced fact", r["fails"])
+        # The date's other parts never back a bare number either: not its month, its year or "05",
+        # and a word that only starts like a month is not a month (second review, Oct 24).
+        fact = dict(why_now="Brightmill posted an AP lead opening on 2026-10-05.", source_date="2026-10-05")
+        for bare, token in (("10 days", "10"), ("2026 days", "2026"), ("05 days", "05")):
+            r = run(draft(body=body.replace("3 days", bare), **fact))
+            self.assertIn(f"number '{token}' is not in the proof line or the sourced fact", r["fails"], bare)
+        r = run(draft(body=body.replace("October 5", "Octane 5"), **fact))
+        self.assertIn("number '5' is not in the proof line or the sourced fact", r["fails"])
+        # A date the source writes in words, or with a time, is a date too: its day backs only that date (third review).
+        lc = load_lint()
+        self.assertTrue(lc.check_numbers("We saw it 5 days in.", ["New CFO started October 5", "2026-10-05"]))
+        self.assertFalse(lc.check_numbers("Congrats on October 5.", ["New CFO started October 5"]))
+        self.assertTrue(lc.check_numbers("Cut it by 10 days.", ["Posted 2026-10-05T10:00"]))
+        for written in ("Oct 5", "Oct. 5th", "October 5, 2026"):
+            r = run(draft(body=body.replace("October 5", written), **fact))
+            self.assertFalse([f for f in r["fails"] if "number" in f], (written, r["fails"]))
 
     def test_first_touch_needs_source(self):
         r = run(draft(source=None, source_date=None))
@@ -316,6 +355,29 @@ class ExampleAndCli(unittest.TestCase):
                 lint.main(["--workspace", str(EXAMPLE), "--drafts", str(good), "--report", str(good)])
             self.assertEqual(good.read_text(), before)
 
+
+
+class RecordSentWithoutTimeZoneData(unittest.TestCase):
+    """Without a time-zone database, record_sent asks for --utc-offset instead of crashing (review, Oct 24)."""
+
+    def test_missing_zone_data_gives_the_utc_offset_message(self):
+        import datetime as dt, json
+        def no_data(name):
+            raise KeyError(name)
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "gtm.json").write_text(json.dumps({"daily": {"user_timezone": "America/New_York"}}))
+            real = record_sent.ZoneInfo
+            record_sent.ZoneInfo = no_data
+            try:
+                with self.assertRaisesRegex(ValueError, "--utc-offset"):
+                    record_sent.default_timestamp(dt.date(2026, 10, 21), tmp, None)
+            finally:
+                record_sent.ZoneInfo = real
+            (Path(tmp) / "gtm.json").write_text(json.dumps({"daily": {"user_timezone": "America/New_Yrok"}}))
+            with self.assertRaisesRegex(ValueError, "America/New_Yrok"):   # a typo is named, not hidden
+                record_sent.default_timestamp(dt.date(2026, 10, 21), tmp, None)
+        self.assertEqual(record_sent.default_timestamp(dt.date(2026, 10, 21), tmp, "-04:00"),
+                         "2026-10-21T12:00:00-04:00")
 
 if __name__ == "__main__":
     unittest.main()

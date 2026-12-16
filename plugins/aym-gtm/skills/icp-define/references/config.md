@@ -66,7 +66,7 @@ One config file per workspace. icp-define writes it; the other aym-gtm skills re
 
 `person_id, account_id, first_name, last_name, title, email, email_status, email_score, phone, linkedin_url, country, timezone, status, last_touch_date, sequence, tags, notes, crm_id, source`
 
-- `email_status`: `verified`, `risky`, `catch_all`, `invalid` or `unknown`.
+- `email_status`: `verified`, `risky`, `catch_all`, `invalid`, `unknown`, `disposable` or `unverified` (data-quality writes the last two from a verification run).
 - `status`: `active`, `nurture`, `hold`, `booked`, `not_interested`, `wrong_person`, `left`, `do_not_contact` or `archived`.
 - `tags`: semicolon list, for example `opted_out;replied`.
 - Dates use `YYYY-MM-DD`.

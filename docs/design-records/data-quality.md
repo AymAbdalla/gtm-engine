@@ -82,3 +82,9 @@ Checks: `tests/test_gtm_shared.py`; `tests/test_gtm_data_quality.py` MatchingPro
 Second review: an AI-assisted check pass followed on Oct 22 (findings fixed below).
 
 Second review (Oct 22) findings fixed: LinkedIn member ids are matched case-sensitively (`ACoAA...`, `ACwAA...`), so a name slug like `acosta-maria` still gets the name check. Test: MatchingProbeTests.
+
+## Revision 2026-10-24: verification reaches the book
+
+Found by an independent review of the connected demo: a person held by verification still came out cleared for email in the book, because the book's email gate reads `email_status` and verification only wrote its own `verify_*` columns, and only for cleared people. On an email run, `verify_split.py` now carries the result into `email_status` and `email_score`, and writes `book.csv` with everyone for account-book's verified source. Tests: `test_an_email_run_writes_the_verdict_into_email_status`; `VerificationReachesTheBookTests` in `tests/test_gtm_shared.py`.
+
+Second review (Oct 24): the vendor's verdict is now written for every person checked, including people held for their status, tags or notes (the address is judged on its own), with the vendor's score; `book.csv` is written on email runs only. Test: `test_an_email_run_writes_the_verdict_into_email_status`.

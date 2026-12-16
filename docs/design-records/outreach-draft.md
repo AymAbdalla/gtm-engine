@@ -76,3 +76,11 @@ Checks: `tests/test_gtm_outreach_draft.py` TruthChecks (the review's two probe d
 Second review: an AI-assisted check pass followed on Oct 22 (findings fixed below).
 
 Second review (Oct 22) findings fixed: Fewer false alarms: a hyphen joins words ("two-minute", "year-round"), `copy.number_ok_phrases` skips "first/second half", bare "looking into" left the intent list, and the greeting check allows short forms, a few nicknames, accents and "Hi there". A wrong accented name is still caught. Tests: TruthChecks.
+
+## Revision 2026-10-24: connected demo
+
+Found by the connected demo (`demo/run_demo.py`): a sourced date such as `2026-10-05` did not back "October 5" in the message, because numbers were compared as text. A sourced ISO date now backs its day only where the message writes it next to the same month ("October 5" for 2026-10-05); every other number still needs an exact source, so "5 days" stays unbacked. An independent review caught a first version that compared all numbers without leading zeros, which let a bare "5" through; a second review found the date's month and year still backed bare numbers ("10 days", "2026") and that any word starting like a month counted as one. Now the date's parts never back a bare number: only the whole date written as a date ("October 5", "Oct. 5th", "October 5, 2026" or the ISO date itself) is backed, with real month names only. Test: `test_a_sourced_date_backs_its_day_without_the_leading_zero`.
+
+`record_sent.py` now asks for `--utc-offset` instead of crashing when the machine has no time-zone data (a stock Windows Python). Test: `RecordSentWithoutTimeZoneData`.
+
+Third review (Oct 25): a date the source writes in words ("October 5") or with a time ("2026-10-05T10:00") now counts as a date, so its parts no longer back loose numbers. Known limit: "May 5 minutes" next to a May 5 source reads as the date. `record_sent.py` now names a time zone it cannot use. Tests: `test_a_sourced_date_backs_its_day_without_the_leading_zero`, `RecordSentWithoutTimeZoneData`.

@@ -19,6 +19,9 @@ Sources are read in the order set in `gtm.json` → `book.sources`. The default 
 - A lower source only fills blanks.
 - Tags from every source are joined.
 - A real person id or CRM id from any source is kept. An id is made up from the email (or name and account) only when no source has one.
+- One exception: the verified list decides `email_status` and `email_score` for everyone it checked, whatever its place in the order. It is the file named in `book.verified_source` (default `input/verified.csv`), or data-quality's own `verified/book.csv` listed directly; another file that happens to be called `verified.csv` does not count.
+  - It is applied last, after your edits (below), and safety wins: if the book's email is not the address that was checked (you or the CRM changed it), the status is `unverified` until it is checked again; if the result is anything but `verified`, it stands even over your edit. An edit that makes it stricter (you set `risky` on a verified address) is kept. Each overruled edit is listed in `conflicts.csv`.
+  - Two results for one person keep the worse status and the lower score. A blank result counts as `unverified`.
 
 ## Rebuilding over an existing book
 
@@ -29,6 +32,7 @@ The script keeps the merged source values from the last build in `book/.built/`:
 | Any field you changed | Your value stays. A field counts as changed when the book differs from the source value in `.built`. |
 | `status`, `next_step` | Always yours after the first build. If a source changes its status since the last build, the book keeps yours and logs the difference in `conflicts.csv`. A status you set by hand is not a conflict on its own. |
 | `status` with do-not-contact | A source that says `do_not_contact`, tags `opted_out` or `dnc_all`, or has a do-not-contact phrase in its notes sets `do_not_contact`. Safety beats edits. |
+| `email_status` and `email_score` for a verified person | The verified list's result, applied after your edits: you can make it stricter but not clear a bad result, and a changed email is `unverified` (see the exception above). Safety beats edits. |
 | `tags` | Only grow: book tags plus source tags. |
 | `notes` | Only grow. `new_note` is added as a dated line, then cleared. |
 | A source value went blank | The book keeps its value. Missing data is never a reason to delete. |

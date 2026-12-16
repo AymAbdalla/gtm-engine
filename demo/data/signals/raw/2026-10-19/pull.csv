@@ -1,0 +1,7 @@
+signal_id,account_name,domain,type,event_date,summary,source_url,person_name,person_title
+s1,Northpine Logistics,northpine-logistics.example,hiring,2026-10-05,Posted an opening for an Accounts Payable Manager,https://northpine-logistics.example/careers/ap-manager,,
+s2,Maplecrest Clinics,maplecrest.example,new_leader,2026-10-01,Named a new CFO,https://maplecrest.example/news/new-cfo,Rina Patel,Chief Financial Officer
+s3,Brightmill Manufacturing,brightmill.example,topic_intent,2026-10-10,Research interest in spend management,https://intent.example/brightmill,,
+s4,Coastal Ledger Partners,coastal-ledger.example,funding,2026-09-30,Closed a growth round,https://coastal-ledger.example/news/growth-round,,
+s5,Harborline Freight,harborline-freight.example,funding,2026-10-08,Closed a growth round to add two new routes,https://harborline-freight.example/news/growth-round,,
+s6,Kestrel Dental Group,kestrel-dental.example,new_leader,2026-10-12,Named Owen Hart as VP Finance,https://kestrel-dental.example/news/new-vp-finance,Owen Hart,VP Finance

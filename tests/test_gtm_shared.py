@@ -204,6 +204,144 @@ class LiveDealChainTests(unittest.TestCase):
             self.assertEqual([r for r in plan_rows if r.get("person_id") == "P1"], [])
 
 
+class VerificationReachesTheBookTests(unittest.TestCase):
+    """data-quality's verification verdict decides account-book's email gate (connected demo review, Oct 24)."""
+
+    def test_an_invalid_verdict_blocks_email_and_a_valid_one_clears_it(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            cfg = json.loads(EXAMPLE_CFG.read_text())
+            # account-book's own default order puts the researched list first; the CRM's updates go first of all.
+            cfg["book"]["sources"] = ["input/crm-updates.csv", "input/researched.csv", "input/verified.csv",
+                                      "input/people.csv"]
+            (ws / "gtm.json").write_text(json.dumps(cfg))
+            write_csv(ws / "input/accounts.csv", ACCOUNT_COLS, [
+                {"account_id": "A1", "name": "Goodco", "domain": "goodco.example", "employees": "600",
+                 "industry": "logistics", "country": "US", "tier": "P1", "status": "active", "crm_id": "CA1"}])
+            base = {"account_id": "A1", "title": "CFO", "email_score": "95", "country": "US",
+                    "timezone": "America/Chicago", "status": "active", "source": "crm"}
+            write_csv(ws / "input/people.csv", PEOPLE_COLS, [
+                dict(base, person_id="P1", first_name="Ann", last_name="Lee", email="ann@goodco.example",
+                     email_status="verified", crm_id="C1"),
+                dict(base, person_id="P2", first_name="Bo", last_name="Diaz", email="bo@goodco.example",
+                     email_status="risky", crm_id="C2")])
+            write_csv(ws / "input/verification.csv", ["person_id", "email", "channel", "verdict", "score", "checked_date"], [
+                {"person_id": "P1", "email": "ann@goodco.example", "channel": "email", "verdict": "invalid",
+                 "score": "20", "checked_date": "2026-10-19"},
+                {"person_id": "P2", "email": "bo@goodco.example", "channel": "email", "verdict": "valid",
+                 "score": "96", "checked_date": "2026-10-19"}])
+            # A researched list that says Ann's email is verified must not beat the vendor's "invalid" (review, Oct 24).
+            write_csv(ws / "input/researched.csv", [c for c in PEOPLE_COLS if c not in ("person_id", "crm_id", "source")], [
+                dict(base, first_name="Ann", last_name="Lee", email="ann@goodco.example", email_status="verified",
+                     email_score="97")])
+            vs = load("data-quality", "verify_split")
+            quiet(vs.main, ["--list", str(ws / "input/people.csv"), "--verification", str(ws / "input/verification.csv"),
+                            "--channel", "email", "--config", str(ws / "gtm.json"), "--out", str(ws / "verified")])
+            self.assertTrue((ws / "verified/book.csv").is_file(), "verify_split wrote no book.csv for account-book")
+            shutil.copy(ws / "verified/book.csv", ws / "input/verified.csv")
+            ab = load("account-book", "build_book")
+            quiet(ab.main, ["--workspace", str(ws), "--today", "2026-10-20"])
+            book = {r["person_id"]: r for r in read_csv(ws / "book/people.csv")}
+            self.assertEqual(book["P1"]["send_ok"], "no")
+            self.assertIn("invalid", book["P1"]["send_block_reason"])
+            self.assertEqual((book["P2"]["email_status"], book["P2"]["send_ok"]), ("verified", "yes"))
+            self.assertEqual(book["P2"]["email_score"], "96")
+
+            # The CRM changes Bo's email: the new address was never checked, so it is not cleared.
+            write_csv(ws / "input/crm-updates.csv", ["person_id", "account_id", "crm_id", "email"], [
+                {"person_id": "P2", "account_id": "A1", "crm_id": "C2", "email": "bo.diaz@goodco.example"}])
+            quiet(ab.main, ["--workspace", str(ws), "--today", "2026-10-21"])
+            bo = {r["person_id"]: r for r in read_csv(ws / "book/people.csv")}["P2"]
+            self.assertEqual((bo["email"], bo["email_status"], bo["send_ok"]),
+                             ("bo.diaz@goodco.example", "unverified", "no"))
+
+
+class VerificationAuthorityTests(unittest.TestCase):
+    """The vendor's result is applied last, after hand edits, and safety wins (third review, Oct 25)."""
+
+    VERIFIED_COLS = PEOPLE_COLS + ["verify_channel", "verify_verdict", "verify_score", "verify_reason"]
+
+    def workspace(self, tmp, verified_rows, sources=None):
+        import json
+        ws = Path(tmp)
+        cfg = json.loads(EXAMPLE_CFG.read_text())
+        cfg["book"]["sources"] = sources or ["input/researched.csv", "input/verified.csv", "input/people.csv"]
+        (ws / "gtm.json").write_text(json.dumps(cfg))
+        write_csv(ws / "input/accounts.csv", ACCOUNT_COLS, [
+            {"account_id": "A1", "name": "Goodco", "domain": "goodco.example", "employees": "600",
+             "industry": "logistics", "country": "US", "tier": "P1", "status": "active", "crm_id": "CA1"}])
+        self.base = {"person_id": "P1", "account_id": "A1", "first_name": "Ann", "last_name": "Lee", "title": "CFO",
+                     "email": "ann@goodco.example", "email_status": "verified", "email_score": "95", "country": "US",
+                     "timezone": "America/Chicago", "status": "active", "crm_id": "C1", "source": "crm"}
+        write_csv(ws / "input/people.csv", PEOPLE_COLS, [self.base])
+        for rel, rows in verified_rows.items():
+            write_csv(ws / rel, self.VERIFIED_COLS, [dict(self.base, **r) for r in rows])
+        return ws
+
+    def build(self, ws, day="2026-10-20"):
+        quiet(load("account-book", "build_book").main, ["--workspace", str(ws), "--today", day])
+        return {r["person_id"]: r for r in read_csv(ws / "book/people.csv")}["P1"]
+
+    def edit_book(self, ws, **changes):
+        rows = read_csv(ws / "book/people.csv")
+        for r in rows:
+            if r["person_id"] == "P1":
+                r.update(changes)
+        write_csv(ws / "book/people.csv", list(rows[0].keys()), rows)
+
+    def conflicts(self, ws):
+        return read_csv(ws / "book/conflicts.csv")
+
+    def test_a_hand_edited_email_is_unverified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = self.workspace(tmp, {"input/verified.csv": [{"email_status": "verified", "email_score": "95"}]})
+            self.assertEqual(self.build(ws)["send_ok"], "yes")
+            self.edit_book(ws, email="ann.new@goodco.example")
+            ann = self.build(ws, "2026-10-21")
+            self.assertEqual((ann["email"], ann["email_status"], ann["send_ok"]),
+                             ("ann.new@goodco.example", "unverified", "no"))
+            self.assertTrue(any(c["field"] == "email_status" for c in self.conflicts(ws)))
+
+    def test_a_hand_edit_cannot_clear_a_bad_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = self.workspace(tmp, {"input/verified.csv": [{"email_status": "catch_all", "email_score": "85"}]})
+            self.assertEqual(self.build(ws)["send_ok"], "no")
+            self.edit_book(ws, email_status="verified")
+            ann = self.build(ws, "2026-10-21")
+            self.assertEqual((ann["email_status"], ann["email_score"], ann["send_ok"]), ("catch_all", "85", "no"))
+            self.assertTrue(any(c["field"] == "email_status" for c in self.conflicts(ws)))
+
+    def test_a_stricter_hand_edit_stays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = self.workspace(tmp, {"input/verified.csv": [{"email_status": "verified", "email_score": "95"}]})
+            self.build(ws)
+            self.edit_book(ws, email_status="risky")
+            self.assertEqual(self.build(ws, "2026-10-21")["email_status"], "risky")
+
+    def test_two_results_keep_the_worse_and_a_blank_is_unverified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = self.workspace(tmp, {"input/verified.csv": [{"email_status": "invalid", "email_score": "20"},
+                                                             {"email_status": "verified", "email_score": "96"}]})
+            ann = self.build(ws)
+            self.assertEqual((ann["email_status"], ann["email_score"], ann["send_ok"]), ("invalid", "20", "no"))
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = self.workspace(tmp, {"input/verified.csv": [{"email_status": "", "email_score": ""}]})
+            self.assertEqual(self.build(ws)["email_status"], "unverified")
+
+    def test_the_verified_source_is_named_by_path_not_file_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # data-quality's own output listed directly is recognised...
+            ws = self.workspace(tmp, {"verified/book.csv": [{"email_status": "invalid", "email_score": "20"}]},
+                                sources=["input/people.csv", "verified/book.csv"])
+            self.assertEqual(self.build(ws)["email_status"], "invalid")
+        with tempfile.TemporaryDirectory() as tmp:
+            # ...and some other file that happens to be called verified.csv is not.
+            ws = self.workspace(tmp, {"other/verified.csv": [{"email_status": "invalid", "email_score": "20"}]},
+                                sources=["input/people.csv", "other/verified.csv"])
+            self.assertEqual(self.build(ws)["email_status"], "verified")
+
+
 class TechStackRuleTests(unittest.TestCase):
     """icp.technographics: a required tool keeps an account in; blank tech is unknown."""
 

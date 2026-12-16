@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 (2026-12-16)
+
+- **A connected demo.** `python3 demo/run_demo.py` runs all ten skills as one system on one made-up dataset, each step's output feeding the next, and leaves every file in one folder outside the repository. Steps that are normally a person's or an agent's judgment (the ICP interview, the drafts, approvals, ticking "sent", the motion map) come pre-written, and [the demo page](demo/README.md) says so at each step. Five traps are caught across the handoffs: an open deal, an opt-out, an intent-only account, a failed email verification and a duplicate person. The test workflow runs the whole demo on every push and pull request.
+- `data-quality`'s email verification now writes its verdict where `account-book`'s email gate reads it: `email_status` and `email_score`, plus `verified/book.csv` with everyone, cleared and held. `icp-define` accepts the two new statuses, `unverified` and `disposable`.
+- `account-book` treats the verified list as the authority on `email_status`, applied after your hand edits: an edit can make it stricter but can't clear a bad result, a changed email stays `unverified` until it is checked again, and two results for one person keep the worse one.
+- `crm-sync` documents how its `to-book.csv` gets into the book: copy it to `input/crm-updates.csv` and list it first in `book.sources`.
+- `outreach-draft`'s checker accepts a sourced date written in words: `2026-10-05` backs "October 5" or "Oct 5, 2026", but never a loose "5" or "2026".
+- `daily-plan` and `record_sent.py` say what to do with a time zone they can't use (check the name, pass an offset, or install `tzdata` on a Python without time-zone data); without that data, `daily-plan` still works for the built-in North American zones and UTC.
+
 ## 0.6.1 (2026-10-26)
 
 - Each skill ends a substantial run (files you'll rely on, send from or share) by giving you one line to paste into a fresh chat, or the other tool, that checks the output against its brief and sources, report only. A helper the working chat starts gives only a "helper review", and the chat's own look is "self-review"; neither counts as an independent check.

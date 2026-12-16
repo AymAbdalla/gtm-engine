@@ -50,6 +50,12 @@ VAR = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\s*\}\}")
 WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9'’&./-]*")
 NUMBER = re.compile(r"\d[\d,.]*")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ISO_IN_TEXT = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?(?!\d)")   # a time is part of the date
+MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+# Full month names and their usual short forms only, so "Marketing 5" or "Octane 5" is not a date.
+MONTH_NAME = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|"
+              r"Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)")
+MONTH_DAY = re.compile(r"\b(" + MONTH_NAME + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4})\b)?")
 FIELD = re.compile(r"^-\s+([a-z_]+):\s*(.*)$")
 GREETING = re.compile(r"^(?:hi|hello|hey|dear)\s+([^\W\d_][\w'’-]*)\s*[,.!]", re.I)
 # "Hi there" and "Hi team" greet nobody in particular: no name to check.
@@ -292,9 +298,25 @@ def load_book(path):
 
 def check_numbers(body, allowed_texts, where=""):
     """Every number in the message must come from used proof or the sourced fact."""
-    allowed = {n.strip(".,") for t in allowed_texts for n in NUMBER.findall(t)}
+    # A sourced ISO date backs only that date written as a date: "October 5" or "Oct 5, 2026" for 2026-10-05,
+    # or the ISO date itself. Its parts never back a bare number, so "5 days", "10 days" or "2026" still
+    # need their own source.
+    # Dates in the sourced text, ISO or in words ("October 5"); their parts are never loose numbers.
+    dates = {(int(y), int(m), int(d)) for t in allowed_texts for y, m, d in ISO_IN_TEXT.findall(t)}
+    for t in allowed_texts:
+        for m in MONTH_DAY.finditer(t):
+            dates.add((int(m.group(3)) if m.group(3) else None, MONTHS[m.group(1)[:3].lower()], int(m.group(2))))
+    allowed = {n.strip(".,") for t in allowed_texts
+               for n in NUMBER.findall(MONTH_DAY.sub(" ", ISO_IN_TEXT.sub(" ", t)))}
+    def drop_backed_date(match):
+        month, day, year = MONTHS[match.group(1)[:3].lower()], int(match.group(2)), match.group(3)
+        hit = any(m == month and d == day and (year is None or y is None or y == int(year)) for y, m, d in dates)
+        return match.group(1) if hit else match.group(0)
+    text = ISO_IN_TEXT.sub(lambda m: " " if tuple(map(int, m.groups())) in dates else m.group(0), VAR.sub("", body))
+    # Known limit: "May 5 minutes" next to a May 5 source reads as the date, since "May" is also a month.
+    text = MONTH_DAY.sub(drop_backed_date, text)
     fails = []
-    for token in sorted(set(n.strip(".,") for n in NUMBER.findall(VAR.sub("", body)))):
+    for token in sorted(set(n.strip(".,") for n in NUMBER.findall(text))):
         if token and token not in allowed:
             fails.append(f"{where}number '{token}' is not in the proof line or the sourced fact")
     return fails

@@ -47,6 +47,7 @@ If the columns differ, map them to the shared names in a copy. Never edit the us
    ```
    python3 <skill-dir>/scripts/clean_list.py --workspace <ws> --today 2026-10-20
    python3 <skill-dir>/scripts/verify_split.py --list <ws>/clean/ready.csv --verification <ws>/input/verification.csv --channel email --config <ws>/gtm.json --out <ws>/verified
+   # then, for the book: copy <ws>/verified/book.csv to <ws>/input/verified.csv
    python3 <skill-dir>/scripts/audit_crm.py audit --workspace <ws> --sequences <ws>/input/sequences.csv --today 2026-10-20
    ```
    To try it on the bundled made-up data, use `--workspace <skill-dir>/assets/example` with an `--out` folder outside the skill, such as a temp folder.

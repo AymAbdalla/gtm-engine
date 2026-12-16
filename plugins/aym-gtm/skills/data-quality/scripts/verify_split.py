@@ -130,6 +130,29 @@ def decide(person, results, channel, cfg):
     return True, verdict, "" if shown is None else f"{shown:g}", "passed"
 
 
+# A verdict word the vendor gives that the book's email gate already understands; anything else not cleared
+# becomes "unverified", which the gate also blocks.
+EMAIL_STATUS_WORDS = {"invalid", "catch_all", "risky", "unknown", "disposable"}
+
+
+def email_status_for_book(row, person, found, cfg):
+    """On an email run, carry the vendor's result for the address into email_status and email_score, so
+    account-book's gate acts on it. The address is judged on its own (status, tags and notes set aside):
+    a person held for who they are still gets the vendor's verdict, so lifting the hold later cannot
+    clear an email the vendor called invalid."""
+    plain = dict(person, status="active", tags="", notes="")
+    ok, verdict, score, _ = decide(plain, found, "email", cfg)
+    if ok:
+        row["email_status"] = "verified"
+    else:
+        row["email_status"] = verdict if verdict in EMAIL_STATUS_WORDS else "unverified"
+    if not score:
+        scores = [to_float(r.get("score")) for r in found if (r.get("channel") or "").strip().lower() == "email"]
+        scores = [x for x in scores if x is not None]
+        score = f"{min(scores):g}" if scores else ""
+    row["email_score"] = score
+
+
 def run(cfg, people, results, channel):
     by_id, by_email = {}, {}
     for r in results:
@@ -149,6 +172,8 @@ def run(cfg, people, results, channel):
         ok, verdict, score, reason = decide(person, found, channel, cfg)
         row = dict(person)
         row.update(verify_channel=channel, verify_verdict=verdict, verify_score=score, verify_reason=reason)
+        if channel == "email":
+            email_status_for_book(row, person, found, cfg)
         (safe if ok else held).append(row)
     return safe, held
 
@@ -170,7 +195,7 @@ def main(argv=None):
     out_dir = Path(args.out or Path(args.list).parent / f"verified-{channel}")
     inputs = {Path(p).resolve() for p in (args.list, args.verification) if p}
     if (out_dir.resolve() in {p.parent for p in inputs}
-            or any((out_dir / n).resolve() in inputs for n in ("safe.csv", "held.csv"))):
+            or any((out_dir / n).resolve() in inputs for n in ("safe.csv", "held.csv", "book.csv"))):
         raise SystemExit("refusing to write into the input folder; choose another --out")
     cfg = load_config(args.config)
     header, people = read_csv(args.list)
@@ -180,6 +205,9 @@ def main(argv=None):
     full = header + [c for c in ADDED if c not in header]
     write_csv(out_dir / "safe.csv", full, safe)
     write_csv(out_dir / "held.csv", full, held)
+    if channel == "email":
+        # Everyone (cleared first, then held) for account-book's verified source, input/verified.csv.
+        write_csv(out_dir / "book.csv", full, safe + held)
     print(f"channel: {channel} ({how})")
     print(f"safe: {len(safe)}  held: {len(held)}  -> {out_dir}")
     reasons = {}

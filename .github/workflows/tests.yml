@@ -17,4 +17,4 @@ jobs:
         with:
           python-version: "3.13"
       - name: Run unit tests
-        run: python3 -m unittest discover -s tests -p "test_gtm_*.py"
+        run: python3 -m unittest discover -b -s tests -p "test_gtm_*.py"

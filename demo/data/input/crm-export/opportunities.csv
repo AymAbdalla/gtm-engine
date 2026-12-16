@@ -1,0 +1,3 @@
+opportunity_id,account_crm_id,stage,is_closed,owner,updated_at
+O-301,C-A03,proposal,false,you,2026-10-15T12:00:00-04:00
+O-308,C-A08,discovery,false,ae.rivera,2026-10-18T12:00:00-04:00

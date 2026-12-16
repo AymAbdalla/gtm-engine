@@ -2,6 +2,8 @@
 
 `verify_split.py` joins a verification file onto a list and writes `safe.csv` and `held.csv`. Each row gains `verify_channel, verify_verdict, verify_score, verify_reason`.
 
+On an email run it also writes the result where account-book's email gate reads it: a cleared person gets `email_status` `verified` and the vendor's score in `email_score`; a held one gets the vendor's verdict (`invalid`, `catch_all`, `risky`, `unknown`, `disposable`) or `unverified`, and the vendor's score. The address is judged on its own: a person held for who they are (stop status, a blocking tag, a do-not-contact note) still gets the vendor's verdict, so lifting the hold later cannot clear an email the vendor called invalid. `book.csv` (email runs only) has everyone, cleared and held: copy it to `input/verified.csv`, and account-book lets it decide `email_status` whatever the source order.
+
 ## The verification file
 
 The user exports it from their own verification or enrichment vendor. Columns: `person_id, email, channel, verdict, score` (extra columns are fine). `channel` is `email`, `phone` or `linkedin`. Rows match by `person_id`; rows with no `person_id` match by email. Never by name.

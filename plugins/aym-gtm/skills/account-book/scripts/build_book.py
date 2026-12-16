@@ -212,14 +212,74 @@ class Index:
         return None, None
 
 
+# The verified source (data-quality's verified/book.csv, copied to input/verified.csv) is the authority on
+# whether an email is safe. It is named by path (book.verified_source, default input/verified.csv; data-quality's
+# own verified/book.csv also counts), never by file name alone (connected demo reviews, Oct 24-25).
+VERIFIED_OUTPUT = "verified/book.csv"
+# Worst last: two results for one person keep the worse one.
+EMAIL_STATUS_RANK = ["verified", "unknown", "risky", "catch_all", "unverified", "disposable", "invalid"]
+
+
+def is_verified_source(rel, book_cfg):
+    norm = Path(rel).as_posix().lstrip("./")
+    return norm == Path(book_cfg.get("verified_source", "input/verified.csv")).as_posix().lstrip("./") \
+        or norm.endswith(VERIFIED_OUTPUT)
+
+
+def worst_result(results):
+    """(emails checked, worst status, lowest score) from one person's verification rows. Blank means unverified."""
+    statuses = [(r.get("email_status") or "").strip().lower() or "unverified" for r in results]
+    rank = {s: i for i, s in enumerate(EMAIL_STATUS_RANK)}
+    worst = max(statuses, key=lambda s: rank.get(s, rank["unverified"]))
+    scores = []
+    for r in results:
+        try:
+            scores.append(float(r.get("email_score") or ""))
+        except ValueError:
+            pass
+    low = f"{min(scores):g}" if scores else ""
+    return {(r.get("email") or "").strip().lower() for r in results}, worst, low
+
+
+def enforce_verification(row, conflicts=None):
+    """Apply the vendor's result to one finished row, after hand edits. Safety wins: the email must be the
+    address that was checked and the verdict must be verified; a hand edit can only make it stricter."""
+    checked = row.get("_checked")
+    if not checked:
+        return
+    emails, status, score = checked
+    email = (row.get("email") or "").strip().lower()
+    current = (row.get("email_status") or "").strip().lower()
+    if email not in emails:
+        new_status, new_score = "unverified", ""
+        note = "the email is not the address that was verified; it stays unverified until it is checked again"
+    elif status != "verified":
+        new_status, new_score = status, score
+        note = f"the verification result is {status}; an edit cannot clear it"
+    elif current and current != "verified" and "email_status" in row.get("_edited", ()):
+        return  # the user made it stricter than the vendor; that stands
+    else:
+        new_status, new_score = "verified", score
+        note = ""
+    if conflicts is not None and note and current != new_status and row.get("_edited", set()) & {"email", "email_status"}:
+        conflicts.append({"person_id": row.get("person_id", ""), "field": "email_status", "book_value": current,
+                          "source_value": new_status, "source": "verified", "note": note})
+    row["email_status"] = new_status
+    row["email_score"] = new_score if new_score or new_status != "verified" else row.get("email_score", "")
+
+
 def merge_sources(sources, conflicts):
     """Sources come in precedence order. A higher source's non-empty value wins;
     a lower source only fills blanks. Tags are joined. A real person id or CRM id
-    from any source is kept; an id is generated only when no source has one."""
+    from any source is kept; an id is generated only when no source has one.
+    The verified source's results ride along as `_checked` and decide email_status and email_score
+    (enforce_verification), here and again after hand edits are applied."""
     merged = {}
     order = []
     index = Index()
-    for name, rows in sources:
+    checked = {}
+    for name, rows, *flag in sources:
+        verified = bool(flag and flag[0])
         for raw in rows:
             row = dict(raw)
             key, problem = index.find(row)
@@ -233,6 +293,8 @@ def merge_sources(sources, conflicts):
                 merged[key] = row
                 order.append(key)
                 index.add(key, row)
+                if verified:
+                    checked.setdefault(key, []).append(raw)
                 continue
             target = merged[key]
             for field, value in row.items():
@@ -244,6 +306,11 @@ def merge_sources(sources, conflicts):
                     target[field] = value
             target["source"] = join_list(split_list(target.get("source")) + [name])
             index.add(key, target)
+            if verified:
+                checked.setdefault(key, []).append(raw)
+    for key, results in checked.items():
+        merged[key]["_checked"] = worst_result(results)
+        enforce_verification(merged[key])
     out, taken = [], set()
     for key in order:
         row = merged[key]
@@ -640,7 +707,7 @@ def build(workspace, out_dir, today, signals_path=None, export_ids=None):
             continue
         rows, cols = read_csv(workspace / rel)
         if rows:
-            sources.append((Path(rel).stem, rows))
+            sources.append((Path(rel).stem, rows, is_verified_source(rel, book_cfg)))
             extra_cols += [c for c in cols if c not in PEOPLE_COLS + PEOPLE_ADDED and c not in extra_cols]
     if not sources:
         raise ValueError("no source files found; looked for " + ", ".join(book_cfg["sources"]))
@@ -652,6 +719,8 @@ def build(workspace, out_dir, today, signals_path=None, export_ids=None):
     extra_cols += [c for c in book_cols if c not in PEOPLE_COLS + PEOPLE_ADDED and c not in extra_cols]
     area_map = book_cfg.get("area_code_tz", {})
     people, built_people_out, adopted = reconcile(merged, book_rows, built_rows, today, conflicts, rules, area_map)
+    for person in people:
+        enforce_verification(person, conflicts)   # after hand edits, so an edit cannot clear a bad result
 
     acct_rows, acct_cols = read_csv(workspace / "input" / "accounts.csv")
     forced_live = apply_account_updates(acct_rows, workspace / "input" / "account-updates.csv", warnings)

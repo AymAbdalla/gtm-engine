@@ -320,6 +320,30 @@ class VerifySplitTests(unittest.TestCase):
         self.assertFalse(self.decide(phone, "call", dnc)[0])
         self.assertTrue(self.decide([{"channel": "linkedin", "verdict": "match", "score": ""}], "linkedin")[0])
 
+    def test_an_email_run_writes_the_verdict_into_email_status(self):
+        people = [dict(self.person, person_id="P1", email="a@x.example", email_status="risky", email_score="50"),
+                  dict(self.person, person_id="P2", email="b@x.example", email_status="verified", email_score="95"),
+                  dict(self.person, person_id="P3", email="c@x.example", email_status="verified", email_score="95")]
+        results = [{"person_id": "P1", "email": "a@x.example", "channel": "email", "verdict": "valid", "score": "96"},
+                   {"person_id": "P2", "email": "b@x.example", "channel": "email", "verdict": "invalid", "score": "20"}]
+        safe, held = verify.run(self.cfg, people, results, "email")
+        by_id = {r["person_id"]: r for r in safe + held}
+        self.assertEqual((by_id["P1"]["email_status"], by_id["P1"]["email_score"]), ("verified", "96"))
+        self.assertEqual(by_id["P2"]["email_status"], "invalid")
+        self.assertEqual(by_id["P3"]["email_status"], "unverified")   # no result: fail closed for the book too
+        self.assertEqual(by_id["P2"]["email_score"], "20")             # the vendor's score, not the list's
+        # Held for who they are, the vendor's verdict still reaches the book, so lifting the hold later
+        # does not clear an invalid email (review, Oct 24).
+        on_hold = [dict(self.person, person_id="P4", email="d@x.example", status="hold", email_status="verified"),
+                   dict(self.person, person_id="P5", email="e@x.example", tags="bounced", email_status="verified")]
+        bad = [{"person_id": p, "email": e, "channel": "email", "verdict": "invalid", "score": "15"}
+               for p, e in (("P4", "d@x.example"), ("P5", "e@x.example"))]
+        safe, held = verify.run(self.cfg, on_hold, bad, "email")
+        self.assertEqual(safe, [])
+        self.assertEqual([(r["email_status"], r["email_score"]) for r in held], [("invalid", "15"), ("invalid", "15")])
+        call_safe, call_held = verify.run(self.cfg, people, results, "call")
+        self.assertEqual([r["email_status"] for r in call_safe + call_held], ["risky", "verified", "verified"])
+
     def test_opted_out_and_note_block_every_channel(self):
         good = [{"channel": "email", "email": "a@x.example", "verdict": "valid", "score": "90"}]
         self.assertFalse(self.decide(good, person=dict(self.person, tags="opted_out"))[0])

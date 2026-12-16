@@ -75,3 +75,17 @@ Checks: `tests/test_gtm_account_book.py` (live-deal probe, AccountUpdateTests, F
 Second review: an AI-assisted check pass followed on Oct 22 (findings fixed below).
 
 Second review (Oct 22) findings fixed: A manual `strategy_override` no longer beats the blocking rules (parent decides, excluded, hold, outside the ICP, archived, live deal); the reason says the override was not applied. `status` is compared without case. Test: StrategyTests.
+
+## Revision 2026-10-24: connected demo
+
+SKILL.md now names the people-updates handoff from crm-sync (`input/crm-updates.csv`, listed first in `book.sources`), which the connected demo (`demo/run_demo.py`) runs end to end.
+
+SKILL.md also names `input/verified.csv` as data-quality's `verified/book.csv`, which carries the verification result into `email_status` (test: `VerificationReachesTheBookTests`).
+
+## Revision 2026-10-24: the verified list decides email status
+
+Found by a second independent review of the connected demo: book sources merge first non-blank value wins, and the default order puts the researched list before the verified list, so a researched "verified" beat the vendor's "invalid". The verified source now decides `email_status` and `email_score` for everyone it checked, whatever its place in `book.sources`; if the book's email is not the address that was checked (for example the CRM changed it), the status becomes `unverified`. Documented in `references/merge-rules.md`. Test: `VerificationReachesTheBookTests` (real default order, a researched "verified", and a CRM email change).
+
+## Revision 2026-10-25: verification applied after edits
+
+Found by a third review: the rule ran before `reconcile`, so a hand-edited email kept the old "verified" and cleared the gate, and a hand-set status beat every later vendor result. The verified source's results now ride along with the merged row and `enforce_verification` runs again on the finished row, after edits: the email must be the address checked and the result `verified`, an edit can only make it stricter, and each overruled edit goes to `conflicts.csv`. Two results keep the worse; a blank is `unverified`. The verified source is named by path (`book.verified_source`, default `input/verified.csv`, or data-quality's `verified/book.csv` listed directly), not by file name. Tests: `VerificationAuthorityTests` in `tests/test_gtm_shared.py`.

@@ -587,5 +587,43 @@ class RunTests(Base):
             self.assertTrue(all(w.startswith("plan/") for w in written), written)
 
 
+
+class NoTimeZoneDatabaseTests(unittest.TestCase):
+    """A stock Windows Python has zoneinfo but no time-zone data; the plan must still work (review, Oct 24)."""
+
+    def test_offsets_fall_back_to_the_built_in_table(self):
+        from datetime import date, timedelta
+        def no_data(name):
+            raise KeyError(name)   # what ZoneInfo does without a time-zone database
+        real = pd.ZoneInfo
+        pd.ZoneInfo = no_data
+        try:
+            self.assertEqual(pd.utc_offset("America/New_York", date(2026, 10, 23)), timedelta(hours=-4))
+            self.assertEqual(pd.utc_offset("America/Chicago", date(2026, 12, 1)), timedelta(hours=-6))
+            self.assertIsNone(pd.utc_offset("Europe/Nowhere", date(2026, 10, 23)))
+        finally:
+            pd.ZoneInfo = real
+
+    def test_an_unknown_zone_without_a_date_is_a_clear_error_not_a_crash(self):
+        import json, contextlib
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "gtm.json").write_text(json.dumps({"daily": {"user_timezone": "Mars/Base"}}))
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                code = pd.main(["--workspace", tmp])
+            self.assertNotEqual(code, 0)
+            self.assertIn("'Mars/Base' is not a known time zone", err.getvalue())
+
+    def test_without_zone_data_the_error_says_how_to_get_it(self):
+        def no_data(name):
+            raise KeyError(name)
+        real = pd.ZoneInfo
+        pd.ZoneInfo = no_data
+        try:
+            self.assertIn("pip install tzdata", pd.unknown_zone_message("Europe/London"))
+        finally:
+            pd.ZoneInfo = real
+        self.assertNotIn("tzdata", pd.unknown_zone_message("Mars/Base"))
+
 if __name__ == "__main__":
     unittest.main()

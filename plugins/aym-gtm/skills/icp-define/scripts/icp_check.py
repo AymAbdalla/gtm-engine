@@ -29,7 +29,7 @@ from gtm_fit import fit as icp_fit  # noqa: E402  (shared ICP-fit rule, copied i
 
 ALLOWED_RELATIONSHIPS = {"competitor", "customer", "partner", "parent_decides"}
 ALLOWED_ROLES = {"decision_maker", "champion", "influencer", "technical_gatekeeper", "user"}
-ALLOWED_EMAIL_STATUS = {"verified", "risky", "catch_all", "invalid", "unknown"}
+ALLOWED_EMAIL_STATUS = {"verified", "risky", "catch_all", "invalid", "unknown", "unverified", "disposable"}
 ALLOWED_PERSON_STATUS = {"active", "nurture", "hold", "booked", "not_interested", "wrong_person",
                          "left", "do_not_contact", "archived"}
 DEFAULT_BANDS = [

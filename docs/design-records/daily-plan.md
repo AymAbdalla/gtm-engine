@@ -85,3 +85,9 @@ Changed:
 Checks: `tests/test_gtm_daily_plan.py` (LiveDealTests, StatedDefaultTests); `tests/test_gtm_shared.py` live-deal chain; example expected files unchanged.
 
 Second review: an AI-assisted check pass followed on Oct 22 (findings fixed below).
+
+## Revision 2026-10-24: no time-zone data
+
+Found by an independent review of the connected demo: a stock Windows Python has `zoneinfo` but no time-zone data, and `utc_offset` then returned nothing instead of using the built-in table. It now falls back to `FALLBACK_TZ` whenever a zone lookup fails. Test: `NoTimeZoneDatabaseTests`.
+
+Second review (Oct 24): with no `--today` and an unknown zone, the script crashed (`datetime + None`); it now stops with the same clear error as with `--today`. On a Python with no time-zone data, that error says so and suggests `pip install tzdata`. Tests: `NoTimeZoneDatabaseTests`.

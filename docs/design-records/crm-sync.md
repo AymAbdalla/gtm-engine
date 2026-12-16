@@ -90,3 +90,7 @@ Checks: `tests/test_gtm_crm_sync.py` (AccountStatusTests, MappingConfirmationTes
 Second review: an AI-assisted check pass followed on Oct 22 (findings fixed below).
 
 Second review (Oct 22) findings fixed: A book `live_deal` goes back to active only when the export has that account's opportunities and all are closed; one missing from the export stays live and the report names it. `opportunities.csv` now has the same row floor as people and accounts. Tests: AccountStatusTests.
+
+## Revision 2026-10-24: connected demo
+
+The connected demo (`demo/run_demo.py`) showed that `sync/to-book.csv` had no documented way into account-book. `references/files.md` now says to copy it to `input/crm-updates.csv` and list it first in `book.sources`, so the CRM's newer values win; the demo runs that handoff end to end.

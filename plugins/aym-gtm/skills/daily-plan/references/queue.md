@@ -12,7 +12,8 @@ A person in `book/people.csv` is a candidate when all of these hold. Each drop i
 - the account is yours: its `owner` is blank or matches `daily.owner` (else `play.owner`, else `you`), the same rule play-build uses
 - the account's own `status` is not `live_deal`, `hold` or `archived`, whatever the book's strategy says
 - nobody at the account has replied, shown interest or booked in the last `daily.reply_lookback_days` days (a person handles that account). The account comes from the book
-- last touch at least `daily.min_days_between_touches` days ago (log and the book's `last_touch_date`)
+- no callback agreed for a later date (their calls wait for it; on the date they get a callback card instead)
+- last touch at least `daily.min_days_between_touches` days ago (log and the book's `last_touch_date`). A `held` or `closed_admin` row is not a touch
 - a usable channel: a call (`call_ok` = yes and a phone), or LinkedIn (`linkedin_ok` = yes and a profile) when there is no phone and no email path. LinkedIn sequence steps use the same `linkedin_ok` check. A book built before `linkedin_ok` existed gets the same person and account checks here instead: stop status, opt-out or left tags, do-not-contact notes, not-buyer titles, an excluded relationship, and a held, excluded or live-deal account. Nobody blocked on email or calls for who they are or where they work is ever moved to LinkedIn.
 
 Then at most `daily.extras_per_account` per account and `daily.max_extra_cards` per day.

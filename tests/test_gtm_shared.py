@@ -17,7 +17,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GTM = ROOT / "plugins/aym-gtm/skills"
 FIT_SKILLS = ("icp-define", "data-quality", "account-book", "signal-score")
+LOG_SKILLS = ("crm-sync", "daily-plan", "funnel-review", "outreach-draft", "play-build")
 EXAMPLE_CFG = GTM / "icp-define/assets/example/gtm.json"
+# The log layout as written in the plan (docs/gtm-source-methods-plan.md, slice S1): the 14 columns every
+# log has, then three optional ones.
+BASE_LOG_COLS = ["activity_id", "timestamp", "person_id", "account_id", "channel", "direction", "sequence",
+                 "step", "play_id", "angle", "opener", "outcome", "notes", "source"]
+FULL_LOG_COLS = BASE_LOG_COLS + ["evidence", "due_date", "meeting_source"]
 
 
 def load(skill, script):
@@ -90,6 +96,14 @@ class SharedCopiesTests(unittest.TestCase):
         first = texts["icp-define"]
         for skill, text in texts.items():
             self.assertEqual(text, first, f"{skill}/scripts/gtm_fit.py differs from icp-define's copy")
+
+    def test_log_module_is_identical_in_every_skill(self):
+        paths = {s: GTM / s / "scripts/gtm_log.py" for s in LOG_SKILLS}
+        for skill, path in paths.items():
+            self.assertTrue(path.is_file(), f"{skill}/scripts/gtm_log.py is missing")
+        first = paths["daily-plan"].read_bytes()
+        for skill, path in paths.items():
+            self.assertEqual(path.read_bytes(), first, f"{skill}/scripts/gtm_log.py differs from daily-plan's copy")
 
     def test_example_config_is_identical_in_every_skill(self):
         copies = sorted(GTM.glob("*/assets/example/gtm.json"))
@@ -189,8 +203,10 @@ class LiveDealChainTests(unittest.TestCase):
             acct = read_csv(ws / "book/accounts.csv")[0]
             self.assertEqual((acct["status"], acct["strategy"]), ("live_deal", "live"))
 
+            # A one-account blitz is a sprint and needs an objective (S6b).
             play = {"id": "blitz", "type": "blitz", "accounts": ["A1"], "sequence": "seq-trigger-finance",
-                    "start": "2026-10-22", "end": "2026-11-30", "channel": "any", "daily_cap": 3}
+                    "start": "2026-10-22", "end": "2026-11-30", "channel": "any", "daily_cap": 3,
+                    "objective": "a first meeting with the finance lead"}
             (ws / "plays/blitz").mkdir(parents=True)
             (ws / "plays/blitz/play.json").write_text(json.dumps(play))
             bp = load("play-build", "build_play")
@@ -366,6 +382,132 @@ class TechStackRuleTests(unittest.TestCase):
         self.assertEqual(got["T3"], ("no", "uses excluded tech: sap"))
         self.assertEqual(got["T4"][0], "unknown")
         self.assertIn("tech stack unknown", got["T4"][1])
+
+
+def add_new_value_rows(ws, day):
+    """Rewrite the workspace log with the three optional columns and one row for each new outcome.
+    The rows belong to the person on the log's first row, so every script can place them."""
+    path = ws / "log/activity.csv"
+    rows = read_csv(path)
+    pid, acct = rows[0]["person_id"], rows[0]["account_id"]
+    new = [("v1", "09:00", "linkedin", "out", "invite_sent", {"evidence": "https://linkedin.example/invite/1"}),
+           ("v2", "09:30", "linkedin", "in", "invite_accepted", {}),
+           ("v3", "10:00", "email", "out", "held", {"notes": "held for a fresh intro"}),
+           ("v4", "10:30", "call", "out", "closed_admin", {}),
+           ("v5", "11:00", "call", "out", "callback", {"due_date": "2026-10-27"}),
+           ("v6", "11:30", "email", "in", "out_of_office", {"meeting_source": ""})]
+    for aid, hhmm, channel, direction, outcome, extra in new:
+        rows.append(dict({"activity_id": aid, "timestamp": f"{day}T{hhmm}:00-04:00", "person_id": pid,
+                          "account_id": acct, "channel": channel, "direction": direction, "outcome": outcome,
+                          "source": "manual"}, **extra))
+    write_csv(path, FULL_LOG_COLS, rows)
+    return [r[0] for r in new]
+
+
+class LogVocabularyTests(unittest.TestCase):
+    """S1: one log vocabulary. Every new outcome and column is known to every script that reads the log."""
+
+    def example(self, tmp, skill):
+        ws = Path(tmp) / skill
+        shutil.copytree(GTM / skill / "assets/example", ws)
+        return ws, add_new_value_rows(ws, "2026-10-15")
+
+    def test_daily_plan_knows_every_new_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, ids = self.example(tmp, "daily-plan")
+            quiet(load("daily-plan", "plan_day").main, ["--workspace", str(ws), "--today", "2026-10-20"])
+            plan = (ws / "plan/2026-10-20.md").read_text()
+        unknown = [line for line in plan.splitlines() if "unknown outcome" in line]
+        self.assertEqual(unknown, [])
+
+    def test_crm_sync_knows_every_new_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, ids = self.example(tmp, "crm-sync")
+            quiet(load("crm-sync", "sync_crm").main, ["--workspace", str(ws), "--today", "2026-10-20"])
+            flagged = [r for r in read_csv(ws / "sync/review.csv")
+                       if r["record_id"] in ids and r["issue"] == "value not on the list"]
+        self.assertEqual(flagged, [])
+
+    def test_funnel_review_knows_every_new_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, ids = self.example(tmp, "funnel-review")
+            quiet(load("funnel-review", "funnel_report").main, ["--workspace", str(ws), "--today", "2026-10-20"])
+            report = (ws / "funnel/report-2026-10-20.md").read_text()
+        # The example plants exactly one row with an outcome nobody knows ("left_voicemail"); none of the six new ones.
+        self.assertIn("- Excluded: 1 row(s) with unknown outcome value.", report)
+
+    def test_play_build_runs_on_every_new_value(self):
+        # play-build has never noted unknown outcomes, so this cannot go red; it proves the new log still reads.
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, ids = self.example(tmp, "play-build")
+            code = quiet(load("play-build", "build_play").main,
+                         ["--workspace", str(ws), "--play", str(ws / "plays/winback-q4/play.json"),
+                          "--today", "2026-10-20"])
+            report = (ws / "plays/winback-q4/report.md").read_text()
+        self.assertEqual(code, 0)
+        self.assertNotIn("unknown outcome", report)
+
+    def test_funnel_counts_held_and_closed_rows_as_no_touch_and_lists_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            base = {"account_id": "A1", "direction": "out", "source": "manual"}
+            write_csv(ws / "log/activity.csv", FULL_LOG_COLS, [
+                dict(base, activity_id="t1", timestamp="2026-10-14T10:00:00-04:00", person_id="P1",
+                     channel="email", outcome="sent", angle="trigger"),
+                dict(base, activity_id="t2", timestamp="2026-10-15T10:00:00-04:00", person_id="P1",
+                     channel="email", outcome="held"),
+                dict(base, activity_id="t3", timestamp="2026-10-15T11:00:00-04:00", person_id="P2",
+                     channel="call", outcome="closed_admin"),
+                dict(base, activity_id="t4", timestamp="2026-10-16T11:00:00-04:00", person_id="P2",
+                     channel="call", outcome="held")])
+            quiet(load("funnel-review", "funnel_report").main, ["--workspace", str(ws), "--today", "2026-10-20"])
+            report = (ws / "funnel/report-2026-10-20.md").read_text()
+        self.assertIn("| Touches (out) | 0 | 1 | count |", report)
+        self.assertIn("| People touched | 0 | 1 | count |", report)
+        self.assertIn("| Dials | 0 | 0 | count |", report)
+        own = [line for line in report.splitlines() if "2 held" in line and "1 closed_admin" in line]
+        self.assertEqual(len(own), 1, "held and closed_admin rows need one line of their own")
+        self.assertNotIn("unknown outcome", report)
+
+    def crm_workspace(self, tmp, log_cols, log_rows):
+        ws = Path(tmp)
+        write_csv(ws / "book/accounts.csv", ["account_id", "name", "domain", "crm_id"],
+                  [{"account_id": "A1", "name": "Acme", "domain": "acme.example", "crm_id": "CA1"}])
+        person = {"person_id": "p1", "account_id": "A1", "first_name": "Ann", "last_name": "Lee", "title": "CFO",
+                  "email": "ann@acme.example", "country": "US", "status": "active", "crm_id": "C1"}
+        write_csv(ws / "book/people.csv", list(person), [person])
+        crm = {"crm_id": "C1", "first_name": "Ann", "last_name": "Lee", "title": "CFO", "email": "ann@acme.example",
+               "email_status": "verified", "country": "US", "status": "active", "account_name": "Acme",
+               "account_domain": "acme.example"}
+        write_csv(ws / "input/crm-export/people.csv", list(crm), [crm])
+        write_csv(ws / "log/activity.csv", log_cols, log_rows)
+        return ws
+
+    def test_crm_sync_to_log_keeps_the_log_columns(self):
+        sync = load("crm-sync", "sync_crm")
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = self.crm_workspace(tmp, FULL_LOG_COLS, [])
+            quiet(sync.main, ["--workspace", str(ws), "--today", "2026-10-20"])
+            with (ws / "sync/to-log.csv").open(newline="") as fh:
+                self.assertEqual(next(csv.reader(fh)), FULL_LOG_COLS)
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = self.crm_workspace(tmp, BASE_LOG_COLS, [])
+            quiet(sync.main, ["--workspace", str(ws), "--today", "2026-10-20"])
+            with (ws / "sync/to-log.csv").open(newline="") as fh:
+                self.assertEqual(next(csv.reader(fh)), BASE_LOG_COLS)   # an old log keeps working unchanged
+
+    def test_crm_sync_cadence_ignores_a_held_step(self):
+        base = {"person_id": "p1", "account_id": "A1", "channel": "email", "direction": "out",
+                "sequence": "seq-a", "source": "manual"}
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = self.crm_workspace(tmp, FULL_LOG_COLS, [
+                dict(base, activity_id="s1", timestamp="2026-10-13T10:00:00-04:00", step="1", outcome="sent"),
+                dict(base, activity_id="s2", timestamp="2026-10-15T10:00:00-04:00", step="2", outcome="held")])
+            quiet(load("crm-sync", "sync_crm").main, ["--workspace", str(ws), "--today", "2026-10-20"])
+            cad = read_csv(ws / "sync/cadence.csv")[0]
+        # Step 2 was held, never sent: the last touch is step 1 on Tuesday Oct 13, so the next step is due
+        # three business days later (sync.next_step_business_days), Friday Oct 16.
+        self.assertEqual((cad["last_step"], cad["last_touch"], cad["next_due"]), ("1", "2026-10-13", "2026-10-16"))
 
 
 class NotANumberTests(unittest.TestCase):

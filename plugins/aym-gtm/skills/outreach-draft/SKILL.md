@@ -5,7 +5,7 @@ description: Write outbound emails, LinkedIn notes and call reasons for chosen p
 
 # Outreach draft
 
-Write short, true, specific messages a person can review and send. The model writes the words. The script checks the rules it can check: style, numbers, proof, the cited fact, words that hint at research interest, the greeting and the book's gate. It cannot prove every sentence is true, so a person still reads each draft and opens its source. Nothing leaves the files.
+Write short, true, specific messages a person can review and send. The model writes the words. The script checks the rules it can check: style, numbers, proof, the cited fact, words that hint at research interest, the greeting, the book's gate, the account and email domain, mentions of an earlier conversation, and claimed referrals. It cannot prove every sentence is true, so a person still reads each draft and opens its source. Nothing leaves the files.
 
 ## If the script cannot run
 
@@ -29,6 +29,7 @@ Workspace folder (default `./gtm`):
 | `outreach/sequences.json` | Sequence templates. See [sequence templates](references/sequence-templates.md). |
 | Who to write to | Playable rows from `signals/scored.csv`, people with `send_ok` = `yes` (first touches) or `followup_ok` = `yes` (next step of their own sequence) in `book/people.csv`, or a list the user names. |
 | `book/people.csv` | When it exists, the checker fails any draft whose person is not cleared for that channel (`send_ok`, `followup_ok`, `call_ok` or `linkedin_ok`), or is not in the book. |
+| `book/accounts.csv` | Read next to the book. The draft's `account_id` must be the person's account, and an email address must be on that account's domain. |
 
 If there is no proof registry, write drafts with no seller claims and offer to set one up. The checker runs without one; do not create an empty file. If there is no sequence, write first touches only.
 
@@ -41,7 +42,7 @@ If there is no proof registry, write drafts with no seller claims and offer to s
    Say who you skipped and why.
 2. **Check the fact.** Each first touch needs one `why_now` fact with `source` and `source_date`. Use only what the source says. Topic intent data is timing only: never mention it in the message. If there is no fact, write "weak case" in your report and do not invent urgency.
 3. **Choose sequence, step and angle.** One angle per draft, from the [angle list](references/angles.md). Vary angles across the batch. Record the angle tag on each draft.
-4. **Write.** Follow the [copy rules](references/copy-rules.md). Fill variables only from the data. If a value is missing, leave the `{{variable}}` in place and set `status: needs_human`.
+4. **Write.** Follow the [copy rules](references/copy-rules.md). Fill variables only from the data. If a value is missing, leave the `{{variable}}` in place and set `status: needs_human`. Mention an earlier conversation or evaluation only when it is on record, and then add `history_source` and `history_date`; when the record is weak, leave it out. Never say someone referred you unless a `VERIFIED` registry entry records it (`referral_proof`).
 5. **Save** to `outreach/drafts/YYYY-MM-DD.md` in the [drafts format](references/drafts-format.md). If that file exists, write `YYYY-MM-DD-2.md` and so on. Never overwrite a drafts file.
 6. **Check.** Run this, where `<skill-dir>` is this skill's folder and `<ws>` is the workspace:
    ```
@@ -49,11 +50,11 @@ If there is no proof registry, write drafts with no seller claims and offer to s
    ```
    Add `--sequences <ws>/outreach/sequences.json` when you changed a template. The checker reads the subject line and the body.
 7. **Fix and recheck.** A `NEEDS_HUMAN` draft that names a possible seller claim or a fact missing from `why_now` waits for a person to check the source; do not reword it to slip past the check. Rewrite a failing draft at most twice. Never fix a failure by adding a new claim, switching to a `SLOT` or `QUARANTINED` proof, or removing the source. If it still fails, drop it and list it in the report.
-8. **Record what was sent.** After the user sends by hand and ticks `- [x] sent`, run:
+8. **Record what was sent.** After the user sends by hand, ticks `- [x] sent` and adds `- sent_ref: <message id or link>` from the sent folder, run:
    ```
    python3 <skill-dir>/scripts/record_sent.py --workspace <ws> --drafts <ws>/outreach/drafts/<file>.md --today <YYYY-MM-DD>
    ```
-   It appends one `sent` row per ticked draft to `<ws>/log/activity.csv` so daily-plan, crm-sync and funnel-review see it. Rerunning adds nothing new. Add `--sent-at <time with offset>` when the user knows the send time; otherwise the row says the time is approximate. Use `--dry-run` to preview.
+   It appends one `sent` row per ticked draft to `<ws>/log/activity.csv` so daily-plan, crm-sync and funnel-review see it, with the `sent_ref` as evidence. A ticked draft with no `sent_ref` is not recorded (switch: `outreach.require_sent_ref`), and a follow-up dated before that person's first logged send in the sequence is refused. Rerunning adds nothing new. Add `--sent-at <time with offset>` when the user knows the send time; otherwise the row says the time is approximate. Use `--dry-run` to preview.
 
 ## Boundaries
 

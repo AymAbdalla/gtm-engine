@@ -10,6 +10,12 @@ nothing new: each row's activity_id comes from the drafts file and draft id.
 The send time is not in the drafts file. The row uses --sent-at when given,
 otherwise noon on --today in the user's time zone, and says the time is
 approximate in its notes.
+
+A tick is not proof of a send. With `outreach.require_sent_ref` on (the
+default), a ticked draft is recorded only when it carries `sent_ref`: the
+message id or link from the user's sent folder, written to the `evidence`
+column. A follow-up dated before that person's first logged send in the same
+sequence is refused.
 """
 
 import argparse
@@ -21,15 +27,49 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lint_copy import parse_drafts  # noqa: E402  (same folder)
+import gtm_log  # noqa: E402  (shared log layout and vocabulary, copied in five skills)
 
 try:
     from zoneinfo import ZoneInfo
 except ImportError:  # Python 3.8
     ZoneInfo = None
 
-LOG_COLUMNS = ["activity_id", "timestamp", "person_id", "account_id", "channel", "direction",
-               "sequence", "step", "play_id", "angle", "opener", "outcome", "notes", "source"]
+LOG_COLUMNS = list(gtm_log.COLUMNS)
 CHANNELS = {"email", "linkedin", "call"}
+DEFAULT_OUTREACH = {"require_sent_ref": True}
+
+
+def outreach_settings(workspace):
+    cfg_path = Path(workspace) / "gtm.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig")) if cfg_path.exists() else {}
+    return dict(DEFAULT_OUTREACH, **(cfg.get("outreach") or {}))
+
+
+def parse_moment(text):
+    """An aware datetime from an ISO 8601 timestamp with an offset, else None."""
+    try:
+        stamp = dt.datetime.fromisoformat((text or "").strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return stamp if stamp.utcoffset() is not None else None
+
+
+def is_follow_up(fields):
+    step = (fields.get("step") or "").strip()
+    return (fields.get("thread") or "").strip().lower() == "reply" or (step.isdigit() and int(step) > 1)
+
+
+def first_send(rows, person, sequence):
+    """The earliest logged send for this person in this sequence, as (datetime, text), or None."""
+    found = []
+    for r in rows:
+        if (r.get("person_id") == person and r.get("sequence") == sequence
+                and (r.get("outcome") or "").strip().lower() == "sent"
+                and (r.get("direction") or "out").strip().lower() == "out"):
+            when = parse_moment(r.get("timestamp"))
+            if when is not None:
+                found.append((when, r.get("timestamp")))
+    return min(found) if found else None
 
 
 def read_log(path):
@@ -61,10 +101,11 @@ def default_timestamp(today, workspace, utc_offset):
                      "(if this Python has no time-zone data, `pip install tzdata` also fixes it)")
 
 
-def plan_rows(drafts, drafts_path, log_rows, timestamp, approximate):
+def plan_rows(drafts, drafts_path, log_rows, timestamp, approximate, require_ref=True, evidence_column=True):
     """Return (new rows, notes). Nothing is written here."""
     seen = {r.get("activity_id") for r in log_rows}
     rows, notes = [], []
+    when = parse_moment(timestamp)
     for d in drafts:
         if not d.get("sent"):
             continue
@@ -78,30 +119,49 @@ def plan_rows(drafts, drafts_path, log_rows, timestamp, approximate):
         if not person or channel not in CHANNELS:
             notes.append(f"{d['id']}: ticked but missing person_id or a known channel, not recorded")
             continue
+        ref = f.get("sent_ref", "").strip()
+        if require_ref and not ref:
+            notes.append(f"{d['id']}: ticked but has no sent_ref, not recorded. Add the message id or link from "
+                         "your sent folder as '- sent_ref: ...' and rerun")
+            continue
+        seq = f.get("sequence", "").strip()
+        if is_follow_up(f) and seq:
+            first = first_send(list(log_rows) + rows, person, seq)
+            if first is None:
+                notes.append(f"{d['id']}: a follow-up in {seq}, but no earlier send for {person} is in the log; "
+                             "recorded, check that the first message really went out")
+            elif when is not None and when < first[0]:
+                notes.append(f"{d['id']}: dated {timestamp}, before {person}'s first send in {seq} on {first[1]}; "
+                             "not recorded. Check --sent-at, or record the first send first")
+                continue
         note = f"recorded from {drafts_path.name} {d['id']}"
         if approximate:
             note += "; send time approximate"
         if (f.get("status") or "").strip() == "needs_human":
             note += "; draft was marked needs_human"
+        if ref and not evidence_column:
+            note += f"; sent_ref {ref}"
         rows.append({"activity_id": activity_id, "timestamp": timestamp, "person_id": person,
                      "account_id": f.get("account_id", ""), "channel": channel, "direction": "out",
-                     "sequence": f.get("sequence", ""), "step": f.get("step", ""),
+                     "sequence": seq, "step": f.get("step", ""),
                      "play_id": f.get("play_id", ""), "angle": f.get("angle", ""), "opener": "",
-                     "outcome": "sent", "notes": note, "source": "manual"})
+                     "outcome": "sent", "notes": note, "source": "manual", "evidence": ref})
         seen.add(activity_id)
     return rows, notes
 
 
+def log_header(log_path):
+    """The header rows will be written under: the log's own, or every column for a new log."""
+    if log_path.exists() and log_path.stat().st_size > 0:
+        with log_path.open(newline="", encoding="utf-8-sig") as fh:
+            return gtm_log.write_header(next(csv.reader(fh), []))
+    return gtm_log.write_header(None)
+
+
 def append_rows(log_path, rows):
     exists = log_path.exists() and log_path.stat().st_size > 0
-    if exists:
-        with log_path.open(newline="", encoding="utf-8-sig") as fh:
-            header = next(csv.reader(fh), [])
-        missing = [c for c in LOG_COLUMNS if c not in header]
-        if missing:
-            raise ValueError(f"{log_path} is missing columns: {', '.join(missing)}")
-    else:
-        header = LOG_COLUMNS
+    header = log_header(log_path)
+    if not exists:
         log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("a", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=header, extrasaction="ignore", lineterminator="\n")
@@ -134,7 +194,13 @@ def main(argv=None):
         else:
             timestamp, approximate = default_timestamp(today, args.workspace, args.utc_offset), True
         drafts = parse_drafts(drafts_path.read_text(encoding="utf-8-sig"))
-        rows, notes = plan_rows(drafts, drafts_path, read_log(log_path), timestamp, approximate)
+        header = log_header(log_path)
+        settings = outreach_settings(args.workspace)
+        rows, notes = plan_rows(drafts, drafts_path, read_log(log_path), timestamp, approximate,
+                                require_ref=bool(settings["require_sent_ref"]), evidence_column="evidence" in header)
+        if any(r["evidence"] for r in rows) and "evidence" not in header:
+            notes.append(f"{log_path} has no evidence column, so each sent_ref went into notes. Add "
+                         "evidence,due_date,meeting_source to the end of its first line to keep it in its own column")
         if rows and not args.dry_run:
             append_rows(log_path, rows)
     except (OSError, ValueError) as exc:

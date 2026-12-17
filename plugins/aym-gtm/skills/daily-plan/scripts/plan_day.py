@@ -28,6 +28,9 @@ import sys
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gtm_log  # noqa: E402  (shared log layout and vocabulary, copied in five skills)
+
 try:  # Python 3.9+
     from zoneinfo import ZoneInfo
 except ImportError:  # Python 3.8: fixed table with the US and Canada daylight saving rule
@@ -83,15 +86,16 @@ ACCOUNT_STOP = {"replied", "interested", "not_now", "not_interested", "booked"}
 PERSON_STOP = ACCOUNT_STOP | {"opt_out", "wrong_person", "left", "bounced"}
 # Outcomes that end every touch for the person whenever they happened, even before a sequence start.
 LASTING_STOP = {"opt_out", "not_interested", "wrong_person", "left"}
-OUTCOMES = {"sent", "connected", "no_answer", "voicemail", "bad_number", "gatekeeper", "replied", "interested",
-            "not_now", "not_interested", "booked", "bounced", "opt_out", "wrong_person", "left"}
+OUTCOMES = set(gtm_log.OUTCOMES)
 ROLE_SCORE = {"decision_maker": 1.0, "champion": 0.8, "influencer": 0.5, "technical_gatekeeper": 0.4}
 TIER_SCORE = {"P1": 1.0, "P2": 0.7, "P3": 0.4}
 SENIOR = [(r"\b(chief|cfo|ceo|coo|cio|cto)\b", 4), (r"\b(vp|vice president|head of)\b", 3),
           (r"\bdirector\b", 2), (r"\b(manager|lead|controller)\b", 1)]
 PLAN_COLS = ["card_id", "date", "order", "kind", "block", "person_id", "account_id", "name", "title", "account",
              "channel", "sequence", "step", "play_id", "status", "slot_start", "prospect_local", "prep",
-             "subject", "body", "score", "why", "skip_reason"]
+             "subject", "body", "topic", "score", "why", "skip_reason"]
+# A callback ends when one of these follows it: the person stopped every touch, or booked a meeting.
+CALLBACK_STOP = LASTING_STOP | {"booked"}
 VAR_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 
 # Python 3.8 fallback: standard offsets in hours and whether the zone uses daylight saving time.
@@ -278,6 +282,7 @@ class Workspace:
                 if (r.get("playable") or "").lower() in ("yes", "true"):
                     self.signals[r.get("account_id", "")] = r
         self.log = self._load_log()
+        self.callbacks, self.held_calls = {}, []   # filled by build_plan for the day it plans
         self.enrollments = self._load_enrollments()
         self.calendar = self._load_calendar()
 
@@ -372,6 +377,92 @@ def person_vars(p, acct, enroll_vars):
 
 def _when(r):
     return r["_day"].isoformat() if r["_day"] else "an unknown date"
+
+
+def is_touch(r):
+    """An outbound email, call or LinkedIn row that was not held or closed as admin (gtm_log).
+    A blank direction counts as out here, as it always has in this script."""
+    return gtm_log.is_touch(r.get("channel"), r.get("direction") or "out", r["_outcome"])
+
+
+def linkedin_state(pid, p, log_rows):
+    """('connected', since) , ('pending', since) or ('', '') from the log, then the book's linkedin_state.
+    An invite_sent with no later invite_accepted is pending. A connection wins over a pending invite."""
+    sent = [r for r in log_rows if r.get("person_id") == pid and r["_outcome"] == gtm_log.INVITE_SENT]
+    accepted = [r for r in log_rows if r.get("person_id") == pid and r["_outcome"] == gtm_log.INVITE_ACCEPTED]
+    latest_sent = max(sent, key=lambda r: (r["_dt"] is not None, r["_dt"] or datetime.min.replace(tzinfo=timezone.utc)),
+                      default=None)
+    latest_acc = max(accepted, key=lambda r: (r["_dt"] is not None, r["_dt"] or datetime.min.replace(tzinfo=timezone.utc)),
+                     default=None)
+    book = (p.get("linkedin_state") or "").strip().lower()
+    if latest_acc is not None and (latest_sent is None or latest_acc["_dt"] is None or latest_sent["_dt"] is None
+                                   or latest_acc["_dt"] >= latest_sent["_dt"]):
+        return "connected", f" (accepted {_when(latest_acc)})"
+    if book == "connected":
+        return "connected", " (the book says connected)"
+    if latest_sent is not None:
+        return "pending", _when(latest_sent)
+    if book == "pending":
+        return "pending", "a date the book does not give"
+    return "", ""
+
+
+def linkedin_block(step, pid, p, log_rows):
+    """'' unless the step is a LinkedIn invite and the person already has one pending or is connected."""
+    if (step.get("channel") or "") != "linkedin" or (step.get("linkedin_action") or "").strip().lower() != "invite":
+        return ""
+    state, since = linkedin_state(pid, p, log_rows)
+    if state == "connected":
+        return f"already connected on LinkedIn{since}: send a message, not an invite"
+    if state == "pending":
+        return f"invite pending since {since}"
+    return ""
+
+
+def open_callbacks(ws, log_rows):
+    """{person_id: (due date, the callback row)} for callbacks still open. The latest callback row counts.
+    A later stop outcome or booking cancels it (a stop with an unknown time cancels it too), and a later
+    call to the person answers it. A callback with no usable due_date is a data problem."""
+    out = {}
+    by_person = {}
+    for r in log_rows:
+        by_person.setdefault(r.get("person_id", ""), []).append(r)
+    for pid, rows in sorted(by_person.items()):
+        cbs = [r for r in rows if r["_outcome"] == gtm_log.CALLBACK]
+        if not cbs:
+            continue
+        cb = max(cbs, key=lambda r: (r["_dt"] is not None, r["_dt"] or datetime.min.replace(tzinfo=timezone.utc)))
+        due = parse_date(cb.get("due_date"))
+        if due is None:
+            ws.problems.append(f"log {cb.get('activity_id') or '?'}: callback with no due_date (YYYY-MM-DD); "
+                               "the person's calls are not held")
+            continue
+        later = [r for r in rows if r is not cb and (r["_dt"] is None or cb["_dt"] is None or r["_dt"] > cb["_dt"])]
+        if any(r["_outcome"] in CALLBACK_STOP for r in later):
+            continue
+        if any(r.get("channel") == "call" and is_touch(r) and r["_dt"] is not None and cb["_dt"] is not None
+               for r in later):
+            continue  # they were called after agreeing: the callback is answered
+        out[pid] = (due, cb)
+    return out
+
+
+def first_email_topic(ws, pid, seq_id, log_rows, variables):
+    """The opening topic for a call: the first email sent to the person in this sequence, its subject
+    (from the template step it logged) and its angle. '' when nobody emailed them in the sequence."""
+    seq = ws.sequences.get(seq_id)
+    rows = [r for r in log_rows if r.get("person_id") == pid and r.get("sequence") == seq_id
+            and (r.get("channel") or "") == "email" and r["_outcome"] == "sent" and is_touch(r)]
+    if not seq or not rows:
+        return ""
+    first = min(rows, key=lambda r: (r["_dt"] is None, r["_dt"] or datetime.max.replace(tzinfo=timezone.utc)))
+    step = seq["steps"][first["_step"] - 1] if first["_step"] and first["_step"] <= len(seq["steps"]) else {}
+    subject = fill(step.get("subject", ""), variables)[0].strip() if step else ""
+    angle = (first.get("angle") or step.get("angle") or seq.get("angle") or "").strip()
+    # The log does not keep the sent subject, so this is the template's; a hand-edited draft may differ.
+    parts = [f"template subject '{subject}'"] if subject else []
+    parts += [f"angle {angle}"] if angle else []
+    return f"first email on {_when(first)}" + (": " + ", ".join(parts) if parts else "")
 
 
 def lasting_stop(pid, log_rows):
@@ -544,7 +635,7 @@ def sequence_cards(ws, day):
             stopped.append({"person_id": pid, "name": name, "sequence": seq_id, "reason": why})
             continue
         worked = {r["_step"] for r in log_rows if r.get("person_id") == pid and r.get("sequence") == seq_id
-                  and r["_step"] is not None and (r.get("direction") or "out") == "out"}
+                  and r["_step"] is not None and is_touch(r)}
         last = max(worked) if worked else 0
         steps = seq["steps"]
         if last >= len(steps):
@@ -561,14 +652,14 @@ def sequence_cards(ws, day):
                 continue
             due_j = add_business_days(start, int(steps[j - 1].get("day", 1)) - 1 + offset, ws.holidays)
             days_j = [r["_day"] for r in log_rows if r.get("person_id") == pid and r.get("sequence") == seq_id
-                      and r["_step"] == j and r["_day"] is not None]
+                      and r["_step"] == j and r["_day"] is not None and is_touch(r)]
             if days_j and min(days_j) > due_j:
                 offset += business_days_between(due_j, min(days_j), ws.holidays)
         k = last + 1
         while k <= len(steps):
             step = steps[k - 1]
             due = add_business_days(start, int(step.get("day", 1)) - 1 + offset, ws.holidays)
-            block = channel_block(ws, p, step.get("channel", ""), log_rows)
+            block = channel_block(ws, p, step.get("channel", ""), log_rows) or linkedin_block(step, pid, p, log_rows)
             if block:
                 if due <= day:
                     skipped.append({"person_id": pid, "name": name, "sequence": seq_id, "step": k,
@@ -578,6 +669,12 @@ def sequence_cards(ws, day):
                 waiting.append(pid)
                 break
             if due > day:
+                waiting.append(pid)
+                break
+            callback = ws.callbacks.get(pid)
+            if step.get("channel") == "call" and callback and callback[0] > day:
+                ws.held_calls.append({"person_id": pid, "name": name, "until": callback[0].isoformat(),
+                                      "agreed": _when(callback[1]), "what": f"{seq_id} step {k}"})
                 waiting.append(pid)
                 break
             shift = business_days_between(due, day, ws.holidays)
@@ -592,12 +689,20 @@ def sequence_cards(ws, day):
                 missing = sorted(set(m1 + m2))
                 status = "needs_human" if missing else "ready"
             channel = step.get("channel", "")
+            topic = ""
+            if channel == "call":
+                topic = first_email_topic(ws, pid, seq_id, log_rows,
+                                          person_vars(p, acct, enroll_vars if isinstance(enroll_vars, dict) else {}))
+                if callback:
+                    note = "; ".join(x for x in [note, f"callback agreed for {callback[0].isoformat()} "
+                                                       f"(asked on {_when(callback[1])})"] if x)
             cards.append({
                 "kind": "sequence", "block": "sequence", "person_id": pid, "account_id": p.get("account_id", ""),
                 "name": name, "title": p.get("title", ""), "account": acct.get("name", ""), "channel": channel,
                 "sequence": seq_id, "step": str(k), "play_id": e.get("play_id", ""), "status": status,
                 "prep": body if channel == "call" else "", "subject": subject if channel == "email" else "",
-                "body": "" if channel == "call" else body, "score": "", "timezone": p.get("timezone", ""),
+                "body": "" if channel == "call" else body, "topic": topic, "score": "",
+                "timezone": p.get("timezone", ""),
                 "why": "; ".join(x for x in [note, ("fill: " + ", ".join(missing)) if missing else ""] if x),
                 "thread": step.get("thread", ""), "skip_reason": "",
                 "copy": TEMPLATE_NOTE if channel == "email" and body else "",
@@ -622,12 +727,11 @@ def seniority(title):
 
 
 def last_touch(ws, pid, log_rows, p):
-    days = [r["_day"] for r in log_rows if r.get("person_id") == pid and r["_day"] is not None
-            and (r.get("direction") or "out") == "out"]
+    days = [r["_day"] for r in log_rows if r.get("person_id") == pid and r["_day"] is not None and is_touch(r)]
     book_day = parse_date(p.get("last_touch_date"))
     if book_day:
         days.append(book_day)
-    if any(r.get("person_id") == pid and r["_day"] is None for r in log_rows):
+    if any(r.get("person_id") == pid and r["_day"] is None and is_touch(r) for r in log_rows):
         return "unknown"
     return max(days) if days else None
 
@@ -677,6 +781,9 @@ def extra_cards(ws, day, taken):
             continue
         if lasting_stop(pid, log_rows):
             drop("log outcome ends every touch (opt out, not interested, wrong person or left)")
+            continue
+        if pid in ws.callbacks and ws.callbacks[pid][0] > day:
+            drop("callback agreed for a later date: calls held until then")
             continue
         aid = p.get("account_id", "")
         if owner_block(ws, ws.accounts.get(aid, {})):
@@ -800,6 +907,52 @@ def _neg_str(s):
     return tuple(-ord(ch) for ch in s)
 
 
+# ---------- callbacks ----------
+
+def callback_cards(ws, day, taken):
+    """A call card on (or after) the agreed callback date, for anyone without a sequence call card today."""
+    cards = []
+    for pid, (due, cb) in sorted(ws.callbacks.items()):
+        if due > day or pid in taken:
+            continue
+        p = ws.people.get(pid)
+        if p is None:
+            ws.problems.append(f"log {cb.get('activity_id') or '?'}: callback for {pid}, who is not in the book")
+            continue
+        name = f"{p.get('first_name', '')} {p.get('last_name', '')}".strip()
+        acct = ws.accounts.get(p.get("account_id", ""), {})
+        status = (p.get("status") or "").strip()
+        tags = set(split_list(p.get("tags")))
+        why_not = (f"status is {status}" if status in ws.shared["stop_statuses"] else
+                   "tag " + ", ".join(sorted(tags & (set(ws.shared["dnc_tags"]) | set(ws.shared["left_tags"]))))
+                   if tags & (set(ws.shared["dnc_tags"]) | set(ws.shared["left_tags"])) else
+                   owner_block(ws, acct) or account_status_block(ws, acct) or channel_block(ws, p, "call"))
+        if why_not:
+            ws.held_calls.append({"person_id": pid, "name": name, "until": due.isoformat(), "agreed": _when(cb),
+                                  "what": f"not planned: {why_not}"})
+            continue
+        e = ws.enrollments.get(pid)
+        topic = ""
+        if e:
+            try:
+                ev = json.loads(e.get("variables") or "{}")
+            except ValueError:
+                ev = {}
+            topic = first_email_topic(ws, pid, e.get("sequence", ""), ws.outcomes_before(day),
+                                      person_vars(p, acct, ev if isinstance(ev, dict) else {}))
+        notes = (cb.get("notes") or "").strip()
+        cards.append({
+            "kind": "callback", "block": "callback", "person_id": pid, "account_id": p.get("account_id", ""),
+            "name": name, "title": p.get("title", ""), "account": acct.get("name", ""), "channel": "call",
+            "sequence": "", "step": "", "play_id": "", "status": "ready",
+            "prep": f"They asked for a call back on {due.isoformat()}" + (f": {notes}" if notes else ""),
+            "subject": "", "body": "", "topic": topic, "score": "", "timezone": p.get("timezone", ""),
+            "why": f"callback agreed on {_when(cb)}" + (f", due {due.isoformat()}" if due < day else ""),
+            "skip_reason": "",
+        })
+    return cards
+
+
 # ---------- call blocks ----------
 
 def assign_calls(ws, day, cards):
@@ -861,9 +1014,12 @@ def assign_calls(ws, day, cards):
 # ---------- plan ----------
 
 def build_plan(ws, day):
+    ws.callbacks = open_callbacks(ws, ws.outcomes_before(day))
+    ws.held_calls = []
     seq, skipped, stopped = sequence_cards(ws, day)
-    extras, dropped, flat = extra_cards(ws, day, {c["person_id"] for c in seq})
-    cards = seq + extras
+    callbacks = callback_cards(ws, day, {c["person_id"] for c in seq if c["channel"] == "call"})
+    extras, dropped, flat = extra_cards(ws, day, {c["person_id"] for c in seq + callbacks})
+    cards = callbacks + seq + extras
     assign_calls(ws, day, cards)
     for c in cards:
         if c["status"] == "skipped" and c["kind"] == "sequence":
@@ -875,12 +1031,14 @@ def build_plan(ws, day):
     seq_live = sorted([c for c in live if c["kind"] == "sequence"],
                       key=lambda c: (chan_rank.get(c["channel"], 3), c.get("slot_start") or "99", c["person_id"]))
     rest = [c for c in live if c["kind"] == "extra" and c["block"] != "inbound"]
-    ordered = inbound + seq_live + rest
+    cb_live = [c for c in live if c["kind"] == "callback"]
+    ordered = cb_live + inbound + seq_live + rest
     for i, c in enumerate(ordered, 1):
         c["order"] = i
         c["card_id"] = f"{day.isoformat()}-{i:03d}"
         c["date"] = day.isoformat()
-    return {"cards": ordered, "skipped": skipped, "stopped": stopped, "dropped": dropped, "flat": flat}
+    return {"cards": ordered, "skipped": skipped, "stopped": stopped, "dropped": dropped, "flat": flat,
+            "held_calls": ws.held_calls}
 
 
 def first_action(plan):
@@ -926,6 +1084,8 @@ def card_md(c):
         lines.append(f"- why: {c['why']}")
     if c.get("prep"):
         lines.append(f"- prep: {c['prep']}")
+    if c.get("topic"):
+        lines.append(f"- opening topic: {c['topic']}")
     if c.get("subject"):
         lines.append(f"- subject: {c['subject']}")
     if c.get("body"):
@@ -965,7 +1125,9 @@ def render_plan(ws, day, plan):
            *([plan["date_note"], ""] if plan.get("date_note") else []),
            first_action(plan), "",
            f"Cards: {len(cards)} ({sum(c['kind'] == 'sequence' for c in cards)} sequence steps, "
-           f"{sum(c['kind'] == 'extra' for c in cards)} extra touches). "
+           f"{sum(c['kind'] == 'extra' for c in cards)} extra touches"
+           + (f", {sum(c['kind'] == 'callback' for c in cards)} callbacks" if any(c['kind'] == 'callback' for c in cards) else "")
+           + "). "
            f"Needs you: {sum(c['status'] == 'needs_human' for c in cards)}. "
            f"Skipped steps: {len(plan['skipped'])}. Stopped sequences: {len(plan['stopped'])}."
            + (f" Entries kept from the last run that no longer match a card: {len(plan['orphans'])}."
@@ -985,7 +1147,8 @@ def render_plan(ws, day, plan):
             out.append(f"- {r.get('card_id', '')} | {r.get('name') or r.get('person_id', '')} | "
                        f"{r.get('kind', '')}{seq}{step} {r.get('channel', '')} | {r['entries']}")
         out.append("")
-    groups = [("Inbound never worked", lambda c: c["kind"] == "extra" and c["block"] == "inbound"),
+    groups = [("Callbacks due today", lambda c: c["kind"] == "callback"),
+              ("Inbound never worked", lambda c: c["kind"] == "extra" and c["block"] == "inbound"),
               ("Sequence steps due today", lambda c: c["kind"] == "sequence"),
               ("Warm", lambda c: c["kind"] == "extra" and c["block"] == "warm"),
               ("LinkedIn only", lambda c: c["kind"] == "extra" and c["block"] == "linkedin_only"),
@@ -1004,6 +1167,11 @@ def render_plan(ws, day, plan):
                 "| person | sequence | step | channel | due | reason |", "|---|---|---|---|---|---|"]
         out += [f"| {s['name']} ({s['person_id']}) | {s['sequence']} | {s['step']} | {s['channel']} | {s['due']} | {s['reason']} |"
                 for s in plan["skipped"]]
+        out.append("")
+    if plan.get("held_calls"):
+        out += ["## Calls held for a callback", "", "| person | held until | agreed on | what |", "|---|---|---|---|"]
+        out += [f"| {h['name']} ({h['person_id']}) | {h['until']} | {h['agreed']} | {h['what']} |"
+                for h in plan["held_calls"]]
         out.append("")
     if plan["stopped"]:
         out += ["## Stopped sequences", "", "| person | sequence | reason |", "|---|---|---|"]
@@ -1097,8 +1265,14 @@ def close_day(ws, day):
             continue
         match = [r for r in today_rows if r.get("person_id") == c["person_id"] and r.get("channel") == c["channel"]
                  and (not c.get("sequence") or (r.get("sequence") == c["sequence"] and str(r["_step"]) == c.get("step")))]
-        if match:
-            done.append((c, match[-1]["_outcome"] or "logged"))
+        worked = [r for r in match if not gtm_log.not_a_touch(r["_outcome"])]
+        if worked:
+            done.append((c, worked[-1]["_outcome"] or "logged"))
+        elif match:
+            r = match[-1]
+            why = gtm_log.not_a_touch(r["_outcome"]) + f" (log {r.get('activity_id') or '?'}"
+            why += (f": {r['notes'].strip()})" if (r.get("notes") or "").strip() else ")")
+            skipped.append(dict(c, skip_reason=why))
         elif (c.get("skip_reason") or "").strip():
             skipped.append(c)
         else:

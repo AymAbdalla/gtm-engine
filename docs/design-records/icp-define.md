@@ -82,3 +82,7 @@ Checks: `tests/test_gtm_shared.py` (probe verdicts, tech rule, copy match); `tes
 Second review: an AI-assisted check pass followed on Oct 22 (findings fixed below).
 
 Second review (Oct 22) findings fixed: `gtm_fit.py` (all four copies) treats "nan" and "inf" headcounts as unknown, and `icp_check.py` no longer crashes on them. A won-deals file needs only `account_id`; deals the rule cannot judge are listed as unknown, not outside. Tests: NotANumberTests, WonDealsAndReviewTests.
+
+## Revision 2026-12-17: config reference for the new settings
+
+Source: the December 2026 source-methods plan, release step. No behavior change in this skill. `references/config.md` now names the settings the other skills gained: `copy.history_phrases` and `copy.referral_phrases`, the new `outreach` section (`require_sent_ref`), `funnel.exposed_meeting_sources` and `funnel.count_tolerance`, play-build's job-change and relationship inputs and route priority, and crm-sync's reply triage settings. The example `gtm.json` carries the new defaults, as every example copy does.

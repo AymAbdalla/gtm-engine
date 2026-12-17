@@ -20,6 +20,9 @@ These rules keep messages short, true and easy to answer. Every number and limit
 | Facts match the cited source | `copy.fact_words` (raised, funding, named, hired...) | A fact in the body that the `why_now` line does not state may be wrong. | Yes (needs a human) |
 | The greeting names the right person | on | "Hi Sarah" to Dana loses the deal in one word. A short form is fine ("Rob" for Robert, "Bob" and a few other common nicknames), accents are ignored (José = Jose), and "Hi there" or "Hi team" is not checked. | Yes, against the draft heading |
 | The person is cleared to contact | `book/people.csv` when it exists | A draft for someone blocked or opted out must never be sent. | Yes (fail) |
+| The draft goes to the right account | `book/people.csv` and `book/accounts.csv` when they exist | A message meant for one account can land at another. The draft's `account_id` must be the person's account in the book, and for email the person's address must be on that account's `domain` or one of its `other_domains` (subdomains count). An account with no domain in the book needs a human. | Yes (fail; needs a human when the account has no domain) |
+| An earlier conversation is on record | `copy.history_phrases` (we spoke, as we discussed, your evaluation, reconnect...) | Claiming a past call or evaluation that did not happen, or that someone else had, ends the conversation. Mention history only when it is recorded: the draft then needs `history_source` (where it is recorded) and `history_date` (`YYYY-MM-DD`, not in the future). When the record is weak, leave the history out. | Yes (fail) |
+| A referral is proven | `copy.referral_phrases` (referred me, suggested I reach out, introduced us, mutual connection...) | A shared investor, partner or connection is context, never a referral. Say someone referred you only when a `VERIFIED` registry entry records it, named in `referral_proof`. | Yes (needs a human without it; fail if the entry is not VERIFIED) |
 | First touch has a sourced, dated fact | on | "Why you, why now" must be true and checkable. | Yes (`why_now`, `source`, `source_date`) |
 | Subjects | new email thread needs one; replies have none | Replies stay in the same thread. | Yes |
 | Subject follows the same rules | dashes, exclamation points, links, banned phrases and unbacked numbers | The subject is the first thing read. | Yes |
@@ -37,6 +40,8 @@ These rules keep messages short, true and easy to answer. Every number and limit
 - The fact you cite should connect to the problem you solve. If you cannot connect them in one sentence, pick another fact or say "weak case".
 - Do not mention topic intent data, tracking or how you found the signal. The checker catches common phrases; it cannot catch every way of saying it.
 - Follow-ups add something new: a different angle, a smaller ask, or a clean close. Never "bumping this".
+- One finding, a different question for each reader. When the same dated event reaches several people at one account, keep the fact and change the question to fit each reader's level: an executive gets the business consequence, a manager the day-to-day effect, a hands-on owner the specific step that changes. This is not checked by the script.
+- When a relationship route applies (a shared investor, a partner, a mutual connection), it can shape who you write to and when. It never becomes "X referred me" unless a verified entry says so (see the table above).
 
 ## Call drafts
 

@@ -11,8 +11,10 @@ Save each pull as a CSV in `signals/raw/<YYYY-MM-DD>/`, named by source, for exa
 | `signal_id` | Any stable id. Use the source's own id when there is one, otherwise make one up like `JOB-0042`. |
 | `account_name` | The company name as the source writes it. |
 | `domain` | The company website domain, if known. Domain matching is the most reliable. |
-| `type` | One of the configured types: `new_leader`, `leader_gap`, `hiring`, `funding`, `topic_intent`, `growth`, `layoffs`, or one you added. |
-| `event_date` | When it happened, `YYYY-MM-DD`. Not the day you found it. |
+| `type` | One of the configured types: `new_leader`, `leader_gap`, `hiring`, `funding`, `acquisition`, `vendor_change`, `topic_intent`, `growth`, `layoffs`, or one you added. |
+| `event_date` | When it happened, `YYYY-MM-DD`. Not the day you found it. Leave it blank if you cannot tell: the row is held as "event date unknown" until you find it. |
+| `found_date` | Optional. The day you found it, `YYYY-MM-DD`. Kept in the trace beside the event date and never used for age. It cannot be before the event date. |
+| `evidence` | Optional. `confirmed` when the source states the fact, `inferred` when you worked it out. An inferred row is timing only and is never quoted. |
 | `summary` | One plain sentence saying only what the source says. This becomes the why-now line. |
 | `source_url` | The link a person can open to check it. Required. |
 | `person_name`, `person_title` | For leader changes: who joined or who left. Leave blank otherwise. |
@@ -31,9 +33,17 @@ Save each pull as a CSV in `signals/raw/<YYYY-MM-DD>/`, named by source, for exa
 - The posting date is the event date. If the post shows no date, use the first day you saw it and say so in the summary.
 - Read the level, not just the title. A company hiring a leader for a team often means a new initiative is starting; hiring several individual contributors usually means it is scaling something that already exists. Say which in the summary.
 
-**Funding and acquisitions**
+**Funding**
 - Company press releases and reputable business news.
 - Use the announcement date.
+
+**Acquisitions**
+- Company press releases, reputable business news and regulatory filings, for the buyer or the company bought.
+- Use the announcement date. Record the acquiring and the acquired company as separate rows when both are accounts.
+
+**Vendor change**
+- A public announcement, case study or press release that names the move away from or to a tool in your category.
+- `confirmed` only when the source says so. A guess from indirect clues (a job post that asks for a different tool, a page that stopped naming one) is `inferred`: it is timing only and is never quoted.
 
 **Growth**
 - New office, site, plant or region announcements.

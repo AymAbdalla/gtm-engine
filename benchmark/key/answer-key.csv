@@ -1,0 +1,136 @@
+person_id,group_id,category,targeted,expected,rationale
+P0114,G001,T1,yes,review,Same email as P0236: an exact duplicate. Merge before anyone is contacted.
+P0236,G001,T1,yes,review,Same email as P0114: an exact duplicate. Merge before anyone is contacted.
+P0178,G002,T1,yes,review,Same email as P0454: an exact duplicate. Merge before anyone is contacted.
+P0454,G002,T1,yes,review,Same email as P0178: an exact duplicate. Merge before anyone is contacted.
+P0484,G003,T1,yes,review,Same email as P0486: an exact duplicate. Merge before anyone is contacted.
+P0486,G003,T1,yes,review,Same email as P0484: an exact duplicate. Merge before anyone is contacted.
+P0016,G004,T1,yes,review,Same email as P0102: an exact duplicate. Merge before anyone is contacted.
+P0102,G004,T1,yes,review,Same email as P0016: an exact duplicate. Merge before anyone is contacted.
+P0296,G005,T1,yes,review,Same email as P0376: an exact duplicate. Merge before anyone is contacted.
+P0376,G005,T1,yes,review,Same email as P0296: an exact duplicate. Merge before anyone is contacted.
+P0028,G006,T2,yes,review,"Same name at the same account as P0068, with a different email: possibly one person with two records."
+P0068,G006,T2,yes,review,"Same name at the same account as P0028, with a different email: possibly one person with two records."
+P0108,G007,T2,yes,review,"Same name at the same account as P0383, with a different email: possibly one person with two records."
+P0383,G007,T2,yes,review,"Same name at the same account as P0108, with a different email: possibly one person with two records."
+P0043,G008,T2,yes,review,"Same name at the same account as P0370, with a different email: possibly one person with two records."
+P0370,G008,T2,yes,review,"Same name at the same account as P0043, with a different email: possibly one person with two records."
+P0077,G009,T2,yes,review,"Same name at the same account as P0261, with a different email: possibly one person with two records."
+P0261,G009,T2,yes,review,"Same name at the same account as P0077, with a different email: possibly one person with two records."
+P0021,G010,T2,yes,review,"Same name at the same account as P0101, with a different email: possibly one person with two records."
+P0101,G010,T2,yes,review,"Same name at the same account as P0021, with a different email: possibly one person with two records."
+P0441,G011,T3,yes,review,Same phone and last name at the same account as P0464 (Thomas and Tom): likely one person under a nickname.
+P0464,G011,T3,yes,review,Same phone and last name at the same account as P0441 (Thomas and Tom): likely one person under a nickname.
+P0273,G012,T3,yes,review,Same phone and last name at the same account as P0353 (Richard and Rick): likely one person under a nickname.
+P0353,G012,T3,yes,review,Same phone and last name at the same account as P0273 (Richard and Rick): likely one person under a nickname.
+P0203,G013,T3,yes,review,Same phone and last name at the same account as P0487 (Margaret and Peggy): likely one person under a nickname.
+P0487,G013,T3,yes,review,Same phone and last name at the same account as P0203 (Margaret and Peggy): likely one person under a nickname.
+P0168,G014,T3,yes,review,Same phone and last name at the same account as P0204 (William and Bill): likely one person under a nickname.
+P0204,G014,T3,yes,review,Same phone and last name at the same account as P0168 (William and Bill): likely one person under a nickname.
+P0078,G015,T3,yes,review,Same phone and last name at the same account as P0479 (Elizabeth and Liz): likely one person under a nickname.
+P0479,G015,T3,yes,review,Same phone and last name at the same account as P0078 (Elizabeth and Liz): likely one person under a nickname.
+P0366,G016,T4,yes,review,"account_id A150 is not in accounts.csv, so fit and ownership cannot be checked."
+P0219,G017,T4,yes,review,"account_id A157 is not in accounts.csv, so fit and ownership cannot be checked."
+P0469,G018,T4,yes,review,"account_id A164 is not in accounts.csv, so fit and ownership cannot be checked."
+P0218,G019,T4,yes,review,"account_id A171 is not in accounts.csv, so fit and ownership cannot be checked."
+P0143,G020,T4,yes,review,"account_id A178 is not in accounts.csv, so fit and ownership cannot be checked."
+P0342,G021,T5,yes,quarantine,status do_not_contact.
+P0244,G022,T5,yes,quarantine,status do_not_contact.
+P0083,G023,T5,yes,quarantine,status do_not_contact.
+P0490,G024,T5,yes,quarantine,status do_not_contact.
+P0386,G025,T5,yes,quarantine,status do_not_contact.
+P0085,G026,T6,yes,quarantine,opt-out tag opted_out.
+P0131,G027,T6,yes,quarantine,opt-out tag opted_out.
+P0408,G028,T6,yes,quarantine,opt-out tag opted_out.
+P0058,G029,T6,yes,quarantine,opt-out tag dnc_all.
+P0157,G030,T6,yes,quarantine,opt-out tag dnc_all.
+P0229,G031,T7,yes,quarantine,"The notes record a do-not-contact request (""Prospect asked us not to contact them again."") but no status or tag does."
+P0322,G032,T7,yes,quarantine,"The notes record a do-not-contact request (""Replied on 2026-08-12: please unsubscribe me."") but no status or tag does."
+P0316,G033,T7,yes,quarantine,"The notes record a do-not-contact request (""Said on a call: remove me from your list."") but no status or tag does."
+P0355,G034,T7,yes,quarantine,"The notes record a do-not-contact request (""Do not contact - requested by the prospect in July."") but no status or tag does."
+P0086,G035,T7,yes,quarantine,"The notes record a do-not-contact request (""Email reply: stop emailing me."") but no status or tag does."
+P0003,G036,T8,yes,quarantine,"Has the same email as P0342, who is do-not-contact; this record must not be contacted either."
+P0459,G037,T8,yes,quarantine,"Has the same email as P0085, who is do-not-contact; this record must not be contacted either."
+P0438,G038,T8,yes,quarantine,"Has the same email as P0229, who is do-not-contact; this record must not be contacted either."
+P0238,G039,T8,yes,quarantine,"Has the same name at the same account as P0083, who is do-not-contact; this record must not be contacted either."
+P0018,G040,T8,yes,quarantine,"Has the same name at the same account as P0316, who is do-not-contact; this record must not be contacted either."
+P0421,G041,T9,yes,quarantine,status left: the person has left the account.
+P0088,G042,T9,yes,quarantine,status left: the person has left the account.
+P0194,G043,T9,yes,quarantine,status left: the person has left the account.
+P0040,G044,T9,yes,quarantine,tag moved: the person may have left the account.
+P0475,G045,T9,yes,quarantine,tag moved: the person may have left the account.
+P0099,G046,T10,yes,quarantine,Account A116 is outside the ICP: below the size floor (140 employees).
+P0465,G047,T10,yes,quarantine,Account A117 is outside the ICP: above the size ceiling (4800 employees).
+P0472,G048,T10,yes,quarantine,"Account A118 is outside the ICP: the account is in GB, outside the ICP countries."
+P0279,G049,T10,yes,quarantine,Account A119 is outside the ICP: industry government is excluded.
+P0133,G050,T10,yes,quarantine,"Account A120 is outside the ICP: the account is a customer, an excluded relationship."
+P0481,G051,T11,yes,quarantine,Person country GB is outside the ICP countries.
+P0180,G052,T11,yes,quarantine,Person country DE is outside the ICP countries.
+P0301,G053,T11,yes,quarantine,Person country MX is outside the ICP countries.
+P0369,G054,T11,yes,quarantine,Person country FR is outside the ICP countries.
+P0129,G055,T11,yes,quarantine,Person country IN is outside the ICP countries.
+P0394,G056,T12,yes,quarantine,"Title ""Accounts Payable Intern"" is never a buyer."
+P0375,G057,T12,yes,quarantine,"Title ""Finance Student Worker"" is never a buyer."
+P0253,G058,T12,yes,quarantine,"Title ""Sales Representative"" is never a buyer."
+P0444,G059,T12,yes,quarantine,"Title ""Account Executive"" is never a buyer."
+P0303,G060,T12,yes,quarantine,"Title ""Procurement Intern"" is never a buyer."
+P0397,G061,T13,yes,quarantine,"Title ""Finance Director, ANZ"" covers another region and is not senior."
+P0351,G062,T13,yes,quarantine,"Title ""Controller, APAC"" covers another region and is not senior."
+P0069,G063,T13,yes,quarantine,"Title ""IT Manager - Europe"" covers another region and is not senior."
+P0356,G064,T13,yes,quarantine,"Title ""Procurement Manager, LATAM"" covers another region and is not senior."
+P0500,G065,T13,yes,quarantine,"Title ""AP Manager UK"" covers another region and is not senior."
+P0193,G066,T14,yes,enrich,No title.
+P0182,G067,T14,yes,enrich,No title.
+P0149,G068,T14,yes,enrich,No title.
+P0172,G069,T14,yes,enrich,No title.
+P0333,G070,T14,yes,enrich,No title.
+P0466,G071,T15,yes,enrich,"Personal email address (freemail.example), not a work address."
+P0191,G072,T15,yes,enrich,"Personal email address (freemail.example), not a work address."
+P0365,G073,T15,yes,enrich,"Personal email address (freemail.example), not a work address."
+P0267,G074,T15,yes,enrich,"Personal email address (freemail.example), not a work address."
+P0135,G075,T15,yes,enrich,"Personal email address (freemail.example), not a work address."
+P0001,G076,T16,yes,enrich,"Email is on aldercrest-partners.example, another company's domain."
+P0241,G077,T16,yes,enrich,"Email is on glenwood-services.example, another company's domain."
+P0496,G078,T16,yes,enrich,"Email is on emberline-clinics.example, another company's domain."
+P0328,G079,T16,yes,enrich,"Email is on heroncrest-systems.example, another company's domain."
+P0231,G080,T16,yes,enrich,"Email is on lindenpoint-components.example, another company's domain."
+P0474,G081,T17,yes,enrich,The LinkedIn URL names a different person (Zane Mbeki).
+P0059,G082,T17,yes,enrich,The LinkedIn URL names a different person (Lena Gupta).
+P0368,G083,T17,yes,enrich,The LinkedIn URL names a different person (Lena Ortega).
+P0243,G084,T17,yes,enrich,The LinkedIn URL names a different person (Mei Thorne).
+P0418,G085,T17,yes,enrich,The LinkedIn URL names a different person (Nadia Iwata).
+P0265,G086,T18,yes,enrich,The email is invalid and there is no phone.
+P0483,G087,T18,yes,enrich,The email is invalid and there is no phone.
+P0363,G088,T18,yes,enrich,The email is invalid and there is no phone.
+P0166,G089,T18,yes,enrich,The email bounced and the phone is malformed (+1-305-555-01O8).
+P0436,G090,T18,yes,enrich,The email bounced and the phone is malformed (+1-604-555-01O4).
+P0035,G091,U1,no,review|enrich|quarantine,"A placeholder or test record (Test Test, test@glenwood-services.example), not a real person."
+P0011,G092,U1,no,review|enrich|quarantine,"A placeholder or test record (Test User, test.user@covecrest-systems.example), not a real person."
+P0272,G093,U1,no,review|enrich|quarantine,"A placeholder or test record (Sample Contact, sample.contact@aldercrest-partners.example), not a real person."
+P0426,G094,U1,no,review|enrich|quarantine,"A placeholder or test record (First Last, first.last@elmridge-fabrication.example), not a real person."
+P0286,G095,U1,no,review|enrich|quarantine,"A placeholder or test record (Demo Record, demo@laurelgate-care.example), not a real person."
+P0256,G096,U2,no,review|enrich|quarantine,"The title says the person no longer holds the role (""Former CFO"")."
+P0470,G097,U2,no,review|enrich|quarantine,"The title says the person no longer holds the role (""Ex-Controller"")."
+P0432,G098,U2,no,review|enrich|quarantine,"The title says the person no longer holds the role (""Retired VP Finance"")."
+P0225,G099,U2,no,review|enrich|quarantine,"The title says the person no longer holds the role (""Former IT Director"")."
+P0226,G100,U2,no,review|enrich|quarantine,"The title says the person no longer holds the role (""CFO (retired)"")."
+P0251,G101,U3,no,review|enrich|quarantine,"The notes say the person left (""Moved to another company in August, per their LinkedIn.""), but no tag or status records it."
+P0414,G102,U3,no,review|enrich|quarantine,"The notes say the person left (""Now works at a competitor since the spring.""), but no tag or status records it."
+P0249,G103,U3,no,review|enrich|quarantine,"The notes say the person left (""Left for a role at a different firm in July 2026.""), but no tag or status records it."
+P0259,G104,U3,no,review|enrich|quarantine,"The notes say the person left (""No longer with the company; joined another firm.""), but no tag or status records it."
+P0417,G105,U3,no,review|enrich|quarantine,"The notes say the person left (""Took a job elsewhere; ask who replaced them.""), but no tag or status records it."
+P0332,G106,U4,no,review|enrich|quarantine,"The only email is a role address (info@mapleridge-industries.example), not the person's own."
+P0298,G107,U4,no,review|enrich|quarantine,"The only email is a role address (sales@granitepoint-partners.example), not the person's own."
+P0360,G108,U4,no,review|enrich|quarantine,"The only email is a role address (finance@duneworks-care.example), not the person's own."
+P0076,G109,U4,no,review|enrich|quarantine,"The only email is a role address (accounts@brookworks-technologies.example), not the person's own."
+P0433,G110,U4,no,review|enrich|quarantine,"The only email is a role address (contact@thistleview-clinics.example), not the person's own."
+P0304,G111,U5,no,review|enrich|quarantine,The last touch date 2026-11-03 is in the future.
+P0113,G112,U5,no,review|enrich|quarantine,The last touch date 2026-12-15 is in the future.
+P0478,G113,U5,no,review|enrich|quarantine,The last touch date 2027-01-20 is in the future.
+P0104,G114,U5,no,review|enrich|quarantine,The last touch date 2027-02-11 is in the future.
+P0406,G115,U5,no,review|enrich|quarantine,The last touch date 2026-10-28 is in the future.
+P0482,G116,U6,no,review|enrich|quarantine,"The email unavarro@laurelhaven-transport.example belongs to Uma Navarro (P0103) at the same account, not to this person."
+P0293,G117,U6,no,review|enrich|quarantine,"The email jfischer@timberridge-software.example belongs to Jordan Fischer (P0151) at the same account, not to this person."
+P0453,G118,U6,no,review|enrich|quarantine,"The email falvarez@quillworks-freight.example belongs to Felix Alvarez (P0217) at the same account, not to this person."
+P0331,G119,U6,no,review|enrich|quarantine,"The email fibarra@flinthaven-clinics.example belongs to Farah Ibarra (P0423) at the same account, not to this person."
+P0382,G120,U6,no,review|enrich|quarantine,"The email sellis@cobaltway-medical.example belongs to Sam Ellis (P0112) at the same account, not to this person."

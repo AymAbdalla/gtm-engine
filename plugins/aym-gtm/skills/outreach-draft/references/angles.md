@@ -13,6 +13,11 @@ Default list (`copy.angles` in `gtm.json`; add or remove freely):
 | `smaller_ask` | A yes or no question instead of a meeting. | After no reply to a meeting ask. |
 | `referral` | "Who owns this at your company?" | When the role fit is unsure. |
 | `close_the_loop` | A short, polite last note that makes it easy to say "not now". | Last step. |
+| `teaser_offer` | One defensible observation about their business and an offer of a short written breakdown, sent only if they want it. | First touch to a senior reader when a full analysis would be wasted unless someone asks for it. |
+
+## The teaser offer
+
+Find one observation you can back with a dated source, say it in a sentence, and offer a short breakdown of what it means for them, as a yes or no question. Do the deeper research only after a yes; until then the observation is the whole message. The tag is checked against the angle list. Holding the research until a yes is not checked by the script.
 
 ## Rotation
 

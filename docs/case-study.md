@@ -5,12 +5,12 @@ project: gtm-engine
 sources: ["github.com/AymAbdalla/gtm-engine"]
 proof: local simulation (made-up data; the unit tests pass on the build machine)
 status: draft
-updated: 2026-10-25
+updated: 2026-12-17
 ---
 
 # Ten outbound skills that check their own work
 
-**Summary:** I turned my own outbound method into ten agent skills for Claude Code and Codex, from defining the ICP to choosing what to automate. Every skill works on plain files and never sends, enrolls or writes to a CRM. Pressure tests found one failure and five weaker spots, I fixed them, and 383 unit tests now pass. Every result here is from runs on made-up data, not from a live sales team.
+**Summary:** I turned my own outbound method into ten agent skills for Claude Code and Codex, from defining the ICP to choosing what to automate. Every skill works on plain files and never sends, enrolls or writes to a CRM. Pressure tests found one failure and five weaker spots, I fixed them, and 592 unit tests now pass. Every result here is from runs on made-up data, not from a live sales team.
 
 Built with AI-assisted development under my direction.
 
@@ -73,7 +73,7 @@ A second, AI-assisted review pass then found seven more problems. For example, a
 
 ## Results
 
-- **383 unit tests pass**, covering the scripts, the rules shared across skills, each example workspace and the connected demo (tested on the build machine).
+- **592 unit tests pass**, covering the scripts, the rules shared across skills, each example workspace, the connected demo and the data-quality benchmark (tested on the build machine).
 - **The ten skills run as one connected pipeline.** In the demo, most steps read files an earlier step wrote, and five traps in the data (an open deal, an opt-out, an intent-only account, a failed email verification and a duplicate person) are caught across the handoffs. Building it, and three AI-assisted reviews of the result, found three handoff gaps, all fixed with tests. The most serious: a failed email verification never reached the book's send gate. Each review found a way the fix could still be beaten (a researched list ranked higher, then a hand edit in the book), so the final rule is applied last and safety wins: the vendor's result decides email status for every person it checked, an edit can only make it stricter, and a changed address is unverified until checked again (see the data-quality, account-book, outreach-draft and crm-sync design records).
 - **49 of 50 pressure-test cases passed** before the fixes (October 21). The failure is the play-build case above.
 - **Five reruns of the affected cases passed** after the fixes: play-build twice, then crm-sync, daily-plan and funnel-review once each.
@@ -111,7 +111,7 @@ To see all ten skills run as one pipeline, run `python3 demo/run_demo.py` ([demo
 | play-build refuses missing settings | [build_play.py](../plugins/aym-gtm/skills/play-build/scripts/build_play.py) (the "play.json is missing" check); [tests/test_gtm_play_build.py](../tests/test_gtm_play_build.py) `test_missing_settings_stop_the_run_and_name_every_key` | implementation tested | verified | The test removes two of the settings; the script checks all of them |
 | Intent-only accounts are held | [tests/test_gtm_signal_score.py](../tests/test_gtm_signal_score.py), `test_intent_only_account_is_held` | implementation tested | verified | |
 | Seven second-review findings fixed | [design records](design-records/), "Second review (Oct 22) findings fixed" | implementation tested | verified | Six lines cover the seven fixes |
-| 383 tests pass | the command above | implementation tested | verified | |
+| 592 tests pass | the command above | implementation tested | verified | |
 | The skills run as one connected pipeline; the five traps are caught | [demo/](../demo/README.md), [tests/test_gtm_demo.py](../tests/test_gtm_demo.py) | local simulation | verified | Scripts only, on made-up data; the agent and person steps are prefilled |
 | 49 of 50 cases, five reruns | summarized in the [README](../README.md#results) | local simulation | verified | Checked against private test records that are not in this repository |
 | All example data is made up | [account-book example](../plugins/aym-gtm/skills/account-book/assets/example/README.md) | implemented | verified | |

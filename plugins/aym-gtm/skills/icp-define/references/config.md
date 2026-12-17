@@ -26,12 +26,13 @@ One config file per workspace. icp-define writes it; the other aym-gtm skills re
 | `channel_block_tags` | Tags that block one channel only, for example `bounced` blocks email and `dnc_phone` blocks calls | data-quality, account-book |
 | `send_gate` | Email-only rules: email status, minimum score, catch-all rule, own-domain rule, countries. Stop statuses and do-not-contact tags apply on top | data-quality, account-book, outreach-draft |
 | `signals` | Signal types with weight, how long they stay useful and which seat to contact; recency steps | signal-score |
-| `copy` | Word band, question rule, banned items and phrases, proof line limit and age, connection note limit, message angles, and the truth-check word lists (`intent_words`, `number_words`, `number_ok_phrases`, `claim_phrases`, `fact_words`) | outreach-draft |
+| `copy` | Word band, question rule, banned items and phrases, proof line limit and age, connection note limit, message angles, and the truth-check word lists (`intent_words`, `number_words`, `number_ok_phrases`, `claim_phrases`, `fact_words`, `history_phrases`, `referral_phrases`) | outreach-draft |
+| `outreach` | `require_sent_ref` (default true): a ticked draft is recorded in the log only with the message id or link that shows it was sent | outreach-draft |
 | `daily` | Your time zone, holidays, call blocks and calling window, queue weights and caps, tie-break order | daily-plan |
-| `funnel` | Sample floors, range settings, bounce bands, test minimums, minutes per touch, segment choice, lag lookback and cohort settings | funnel-review |
+| `funnel` | Sample floors, range settings, bounce bands, test minimums, minutes per touch, segment choice, lag lookback and cohort settings, `exposed_meeting_sources` (meetings that came inbound, by introduction or through a partner, never credited to outbound) and `count_tolerance` (how far another report's reply count may differ from the log before that reply rate is left out) | funnel-review |
 | `motion` | Diagram size cap, risk order, risk levels never picked, loop limits | motion-map |
-| `play` | Play defaults: caps, seat order, quiet rules, stop and conversation outcomes, holdout share | play-build |
-| `sync` | Field mapping, row floor, pilot size, carry-forward runs, status map, bounce field | crm-sync |
+| `play` | Play defaults: caps, seat order, quiet rules, stop and conversation outcomes, holdout share, job-change and relationship inputs, route priority | play-build |
+| `sync` | Field mapping, row floor, pilot size, carry-forward runs, status map, bounce field, and reply triage (`reply_patterns` for reading a reply's kind, `bounce_ooo_days` for a bounce followed by an out-of-office) | crm-sync |
 
 ## Field notes
 

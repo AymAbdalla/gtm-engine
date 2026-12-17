@@ -1,6 +1,6 @@
 ---
 name: play-build
-description: Design and fill one outbound play from the account book. Decides who qualifies, who at each account gets the touch, how many start a day and when it stops, and writes a proposed enrollment list with every drop counted. Types are signal, event, reactivation, multithread and blitz, with an optional holdout. Use for "build a play", "who goes into this sequence", "set up a win-back play", "invite people to our event" or "who qualifies for this campaign". Not for lists, the book, signals, messages or daily plans. Never enrolls anyone.
+description: Design and fill one outbound play from the account book. Decides who qualifies, who at each account gets the touch, how many start a day and when it stops, and writes a proposed enrollment list with every drop counted. Types are signal, event, reactivation, multithread, blitz, job change and relationship, with an optional holdout. Use for "build a play", "who goes into this sequence", "set up a win-back play", "invite people to our event" or "who qualifies for this campaign". Not for lists, the book, signals, messages or daily plans. Never enrolls anyone.
 ---
 
 # Play build
@@ -9,7 +9,7 @@ A play answers four questions: who qualifies, who at each account, how many a da
 
 ## If the script cannot run
 
-This skill's results come from `scripts/build_play.py`. If you cannot run them (no shell, no Python, or the script stops with an error), stop and say so plainly. Do not write `enroll.csv`, `funnel.md`, `report.md` or `state.json` by hand, do not work out the results by applying the script's rules yourself, and never copy the example outputs in `assets/`. Give the user the command to run when they can: `python3 <skill-dir>/scripts/build_play.py --workspace <workspace> --play <workspace>/plays/<play_id>/play.json --today YYYY-MM-DD`.
+This skill's results come from `scripts/build_play.py`. If you cannot run them (no shell, no Python, or the script stops with an error), stop and say so plainly. Do not write `enroll.csv`, `funnel.md`, `report.md`, `state.json` or `exceptions.csv` by hand, do not work out the results by applying the script's rules yourself, and never copy the example outputs in `assets/`. Give the user the command to run when they can: `python3 <skill-dir>/scripts/build_play.py --workspace <workspace> --play <workspace>/plays/<play_id>/play.json --today YYYY-MM-DD`.
 
 ## Inputs
 
@@ -18,14 +18,14 @@ In the commands below, `<skill-dir>` is this skill's folder and `<workspace>` is
 - `book/people.csv` and `book/accounts.csv` from account-book. The book's gates (`send_ok`, `call_ok`) and each account's `strategy` are used as they are.
 - `gtm.json`: the `play` section (defaults for caps, seat order, quiet rules), stop statuses and tags. Every number is an editable default, not a standard.
 - `plays/<play_id>/play.json`: the play itself. See [play.json](references/play-json.md).
-- By type: `signals/scored.csv` (signal), an events CSV (event), `log/activity.csv` (reactivation, multithread, recent touches), `outreach/sequences.json` (sequence length and variables). Without `sequences.json` the script assumes a 10-day sequence (`play.default_sequence_days`) and says so under "Needs you"; event cutoffs then use that guess.
+- By type: `signals/scored.csv` (signal), an events CSV and, after an event, `input/attendance.csv` (event), `input/past-evaluations.csv` (reactivation from past evaluations), `input/moves.csv` (job change), `input/relationships.csv` (relationship), `log/activity.csv` (reactivation, multithread, job change, recent touches), `outreach/sequences.json` (sequence length and variables). Without `sequences.json` the script assumes a 10-day sequence (`play.default_sequence_days`) and says so under "Needs you"; event cutoffs then use that guess.
 - Optional `plays/<play_id>/overrides.csv`: your manual adds and removals, each with a reason.
 
 When the user has no workspace, offer the made-up example in [assets/example](assets/example/README.md). Customer or employer data stays where the user may keep it.
 
 ## Steps
 
-1. **Agree the play.** Ask what triggers it, who it is for, which sequence, the channel (email, call or any), the start and end dates and the daily cap. These answers decide who gets contacted, so a missing one is never filled with a guess: ask, and stop until the user answers. Nobody being there to answer is not an answer. Suggest the values from `gtm.json` `play` when the user wants a starting point. Write `plays/<play_id>/play.json` with what they agreed; the script refuses a play without `channel`, `start`, `daily_cap` or `sequence` and writes nothing. Pick the type with [play types](references/play-types.md).
+1. **Agree the play.** Ask what triggers it, who it is for, which sequence, the channel (email, call or any), the start and end dates and the daily cap. These answers decide who gets contacted, so a missing one is never filled with a guess: ask, and stop until the user answers. Nobody being there to answer is not an answer. Suggest the values from `gtm.json` `play` when the user wants a starting point. Write `plays/<play_id>/play.json` with what they agreed; the script refuses a play without `channel`, `start`, `daily_cap` or `sequence` and writes nothing. Pick the type with [play types](references/play-types.md). A blitz on one account is a sprint: also ask for its objective and the next step after a reply and after silence (`objective`, `branches`); the script refuses a one-account blitz without an objective. An after-event play needs a sequence for each attendance state.
 2. **Run it:**
    `python3 <skill-dir>/scripts/build_play.py --workspace <workspace> --play <workspace>/plays/<play_id>/play.json --today YYYY-MM-DD`
 3. **Read the funnel** (`plays/<play_id>/funnel.md`). Every person in the book is counted at the start, and every rule shows how many it removed and why. See [eligibility rules](references/eligibility.md). If a rule removes more than expected, fix the data or the rule, not the count.

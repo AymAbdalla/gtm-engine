@@ -43,3 +43,7 @@ File: `outreach/proof.json`
 - To make a proof anonymous, remove the customer name. Never change the number.
 - When a source changes, update the entry and its `verified_date`, or quarantine it.
 - One proof line per message. Pick the one that fits the persona and the company size.
+
+## Referral entries
+
+A message may say someone referred or introduced you only when a `VERIFIED` entry records it: `text` says who agreed to be named and for which account, `source` is where they agreed (an email, a call note), and `verified_date` is when. The draft names it in `referral_proof`, not `proof`, so it does not use up the proof line. A shared investor, partner or connection found in research is not a referral and gets no entry.

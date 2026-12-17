@@ -70,3 +70,18 @@ Changed:
 Checks: `tests/test_gtm_signal_score.py` (DefaultExpiryTests, FitQuadrantTests, intent-only, updated example counts: 12 live, 2 expired, A001 5.0).
 
 Second review: an AI-assisted check pass followed on Oct 22 (findings fixed below).
+
+## Revision 2026-12-16: S5 signal dates and new types
+
+Source: the December 2026 source-methods plan, slice S5: methods from my own outbound work (16 the event date and the date it was found are separate, 17 acquisition and vendor-change signals, each sourced, an inferred vendor change being timing only). Built with build-skill as a bounded revision; mechanics library queries: `preserve missingness`, `evidence`, `signal`, `truth`, `stated default`.
+
+Selected: preserve-missingness (a blank event date is "unknown", held, and never filled in from the found date), signal-weight-recency-expiry (the two new types get a weight and an expiry window like every other type, counted from the event date), why-now-or-weak-case (an inferred row can never become the quoted why-now line). Declined: evidence-before-uncertainty and counterevidence (different jobs).
+
+Changed:
+
+- Optional raw columns `found_date` and `evidence`, both kept in `signals.csv`. Age always comes from `event_date`. A `found_date` before the `event_date` (or one that is not a date) skips the row as a data problem. A blank `event_date` skips the row with "event date unknown: held until you find when it happened" and the found date it will never be aged from; a non-blank invalid date keeps the old "no valid event date" reason.
+- Default types `acquisition` (weight 4, 365 days) and `vendor_change` (weight 3, 180 days), both seat "decision maker"; `funding`'s watch phrase no longer mentions acquisitions. The plan's "half-lives" are built as this skill's existing expiry windows: the scorer has expiry and shared recency bands, no half-life.
+- Any row with `evidence: inferred` is timing only, whatever its type: never quoted, never playable on its own, its why-now line says it is inferred and not stated by the source, and `why_not` says "timing only" (or "intent only" when every timing signal is a timing-only type, as before).
+- The example config (all twelve copies) carries the two new types and their play seat entries.
+
+Tests: `SignalDateTests` and `NewSignalTypeTests` in `tests/test_gtm_signal_score.py`, all six red first on an assertion. The 200-day test was red only because the trace lacked `found_date` (aging from the event date already worked), so its aging part was also shown sensitive by aging from the found date in a scratch edit. Example workspace tests unchanged. Not tested in a fresh session.

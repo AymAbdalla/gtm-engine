@@ -86,7 +86,7 @@
     "C-P12",
     "C-P99"
   ],
-  "fingerprint": "1c1165a66dcdc188c1c4ab5fd663894ce3ad17bc291be1605d89432176404b95",
+  "fingerprint": "94feb4a252eee356f87781d99033e1f611f43940a5bc57cf71aa49fa43acffe9",
   "input_state": {
     "baseline": {
       "C-P01": {
@@ -173,5 +173,6 @@
     "a008",
     "crm-CA-10"
   ],
+  "reply_watermark": "",
   "watermark": "2026-10-19T09:00:00-04:00"
 }

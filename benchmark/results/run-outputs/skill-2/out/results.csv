@@ -1,0 +1,501 @@
+person_id,bucket,reason
+P0001,enrich,identity doubt: email domain aldercrest-partners.example is not on the account
+P0002,later,over the per-account cap of 3; use when a seat frees up
+P0003,quarantine,linked record P0342 is do-not-contact (person status is do_not_contact)
+P0004,ready,"ready: email, phone, linkedin"
+P0005,ready,"ready: email, phone, linkedin"
+P0006,ready,"ready: email, phone, linkedin"
+P0007,ready,"ready: email, phone, linkedin"
+P0008,ready,"ready: email, phone, linkedin"
+P0009,ready,"ready: email, phone, linkedin"
+P0010,ready,"ready: email, phone, linkedin"
+P0011,later,over the per-account cap of 3; use when a seat frees up
+P0012,ready,"ready: email, phone, linkedin"
+P0013,ready,"ready: email, phone, linkedin"
+P0014,ready,"ready: email, phone, linkedin"
+P0015,ready,"ready: email, phone, linkedin"
+P0016,ready,"ready: email, phone, linkedin"
+P0017,ready,"ready: email, phone, linkedin"
+P0018,quarantine,linked record P0316 is do-not-contact (notes say 'remove me': record it as do_not_contact)
+P0019,ready,"ready: email, phone, linkedin"
+P0020,later,over the per-account cap of 3; use when a seat frees up
+P0021,ready,"ready: email, phone, linkedin"
+P0022,ready,"ready: email, phone, linkedin"
+P0023,ready,"ready: email, phone, linkedin"
+P0024,later,over the per-account cap of 3; use when a seat frees up
+P0025,ready,"ready: email, phone, linkedin"
+P0026,ready,"ready: email, phone, linkedin"
+P0027,ready,"ready: email, phone, linkedin"
+P0028,ready,"ready: email, phone, linkedin"
+P0029,ready,"ready: email, phone, linkedin"
+P0030,ready,"ready: email, phone, linkedin"
+P0031,ready,"ready: email, phone, linkedin"
+P0032,later,over the per-account cap of 3; use when a seat frees up
+P0033,ready,"ready: email, phone, linkedin"
+P0034,ready,"ready: email, phone, linkedin"
+P0035,ready,"ready: email, phone"
+P0036,ready,"ready: email, phone, linkedin"
+P0037,later,over the per-account cap of 3; use when a seat frees up
+P0038,ready,"ready: email, phone, linkedin"
+P0039,ready,"ready: email, phone, linkedin"
+P0040,quarantine,tag moved: person may have left (set status left if true)
+P0041,ready,"ready: email, phone, linkedin"
+P0042,ready,"ready: email, phone, linkedin"
+P0043,ready,"ready: email, phone, linkedin"
+P0044,ready,"ready: email, phone, linkedin"
+P0045,ready,"ready: email, phone, linkedin"
+P0046,ready,"ready: email, phone, linkedin"
+P0047,ready,"ready: email, phone, linkedin"
+P0048,ready,"ready: email, phone, linkedin"
+P0049,ready,"ready: email, phone, linkedin"
+P0050,later,over the per-account cap of 3; use when a seat frees up
+P0051,ready,"ready: email, phone, linkedin"
+P0052,ready,"ready: email, phone, linkedin"
+P0053,ready,"ready: email, phone, linkedin"
+P0054,ready,"ready: email, phone, linkedin"
+P0055,ready,"ready: email, phone, linkedin"
+P0056,ready,"ready: email, phone, linkedin"
+P0057,ready,"ready: email, phone, linkedin"
+P0058,quarantine,opt-out tag dnc_all
+P0059,enrich,identity doubt: profile URL may name a different person
+P0060,ready,"ready: email, phone, linkedin"
+P0061,ready,"ready: email, phone, linkedin"
+P0062,ready,"ready: email, phone, linkedin"
+P0063,ready,"ready: email, phone, linkedin"
+P0064,later,over the per-account cap of 3; use when a seat frees up
+P0065,later,over the per-account cap of 3; use when a seat frees up
+P0066,ready,"ready: email, phone, linkedin"
+P0067,ready,"ready: email, phone, linkedin"
+P0068,review,possible duplicate of P0028 (same name at same account)
+P0069,quarantine,title names another region (europe) and is not senior
+P0070,ready,"ready: email, phone, linkedin"
+P0071,ready,"ready: email, phone, linkedin"
+P0072,ready,"ready: email, phone, linkedin"
+P0073,ready,"ready: email, phone, linkedin"
+P0074,ready,"ready: email, phone, linkedin"
+P0075,ready,"ready: email, phone, linkedin"
+P0076,ready,"ready: email, phone, linkedin"
+P0077,later,over the per-account cap of 3; use when a seat frees up
+P0078,ready,"ready: email, phone, linkedin"
+P0079,ready,"ready: email, phone, linkedin"
+P0080,ready,"ready: email, phone, linkedin"
+P0081,ready,"ready: email, phone, linkedin"
+P0082,later,over the per-account cap of 3; use when a seat frees up
+P0083,quarantine,person status is do_not_contact
+P0084,ready,"ready: email, phone, linkedin"
+P0085,quarantine,opt-out tag opted_out
+P0086,quarantine,notes say 'stop emailing': record it as do_not_contact
+P0087,ready,"ready: email, phone, linkedin"
+P0088,quarantine,person status is left
+P0089,ready,"ready: email, phone, linkedin"
+P0090,later,over the per-account cap of 3; use when a seat frees up
+P0091,ready,"ready: email, phone, linkedin"
+P0092,ready,"ready: email, phone, linkedin"
+P0093,ready,"ready: email, phone, linkedin"
+P0094,later,over the per-account cap of 3; use when a seat frees up
+P0095,ready,"ready: email, phone, linkedin"
+P0096,ready,"ready: email, phone, linkedin"
+P0097,ready,"ready: email, phone, linkedin"
+P0098,ready,"ready: email, phone, linkedin"
+P0099,quarantine,account out of ICP: below the size floor (140 < 200)
+P0100,ready,"ready: email, phone, linkedin"
+P0101,review,possible duplicate of P0021 (same name at same account)
+P0102,review,duplicate of P0016 (same email)
+P0103,ready,"ready: email, phone, linkedin"
+P0104,enrich,last_touch_date 2027-02-11 is after today (2026-10-20); confirm contact history
+P0105,ready,"ready: email, phone, linkedin"
+P0106,ready,"ready: email, phone, linkedin"
+P0107,ready,"ready: email, phone, linkedin"
+P0108,ready,"ready: email, phone, linkedin"
+P0109,ready,"ready: email, phone, linkedin"
+P0110,later,over the per-account cap of 3; use when a seat frees up
+P0111,ready,"ready: email, phone, linkedin"
+P0112,ready,"ready: email, phone, linkedin"
+P0113,enrich,last_touch_date 2026-12-15 is after today (2026-10-20); confirm contact history
+P0114,ready,"ready: email, phone, linkedin"
+P0115,later,over the per-account cap of 3; use when a seat frees up
+P0116,later,over the per-account cap of 3; use when a seat frees up
+P0117,ready,"ready: email, phone, linkedin"
+P0118,ready,"ready: email, phone, linkedin"
+P0119,ready,"ready: email, phone, linkedin"
+P0120,ready,"ready: email, phone, linkedin"
+P0121,ready,"ready: email, phone, linkedin"
+P0122,ready,"ready: email, phone, linkedin"
+P0123,ready,"ready: email, phone, linkedin"
+P0124,ready,"ready: email, phone, linkedin"
+P0125,later,over the per-account cap of 3; use when a seat frees up
+P0126,ready,"ready: email, phone, linkedin"
+P0127,ready,"ready: email, phone, linkedin"
+P0128,later,over the per-account cap of 3; use when a seat frees up
+P0129,quarantine,person country IN outside ICP
+P0130,ready,"ready: email, phone, linkedin"
+P0131,quarantine,opt-out tag opted_out
+P0132,ready,"ready: email, phone, linkedin"
+P0133,quarantine,account out of ICP: excluded relationship: customer
+P0134,later,over the per-account cap of 3; use when a seat frees up
+P0135,enrich,"identity doubt: personal email, not a work address"
+P0136,ready,"ready: email, phone, linkedin"
+P0137,ready,"ready: email, phone, linkedin"
+P0138,ready,"ready: email, phone, linkedin"
+P0139,ready,"ready: email, phone, linkedin"
+P0140,ready,"ready: email, phone, linkedin"
+P0141,ready,"ready: email, phone, linkedin"
+P0142,later,over the per-account cap of 3; use when a seat frees up
+P0143,review,account_id not found in accounts file
+P0144,ready,"ready: email, phone, linkedin"
+P0145,ready,"ready: email, phone, linkedin"
+P0146,ready,"ready: email, phone, linkedin"
+P0147,ready,"ready: email, phone, linkedin"
+P0148,later,over the per-account cap of 3; use when a seat frees up
+P0149,enrich,no title: find it before scoring
+P0150,ready,"ready: email, phone, linkedin"
+P0151,ready,"ready: email, phone, linkedin"
+P0152,ready,"ready: email, phone, linkedin"
+P0153,later,over the per-account cap of 3; use when a seat frees up
+P0154,later,over the per-account cap of 3; use when a seat frees up
+P0155,ready,"ready: email, phone, linkedin"
+P0156,later,over the per-account cap of 3; use when a seat frees up
+P0157,quarantine,opt-out tag dnc_all
+P0158,later,over the per-account cap of 3; use when a seat frees up
+P0159,ready,"ready: email, phone, linkedin"
+P0160,ready,"ready: email, phone, linkedin"
+P0161,ready,"ready: email, phone, linkedin"
+P0162,ready,"ready: email, phone, linkedin"
+P0163,ready,"ready: email, phone, linkedin"
+P0164,ready,"ready: email, phone, linkedin"
+P0165,ready,"ready: email, phone, linkedin"
+P0166,enrich,no usable email or phone
+P0167,ready,"ready: email, phone, linkedin"
+P0168,ready,"ready: email, phone, linkedin"
+P0169,ready,"ready: email, phone, linkedin"
+P0170,ready,"ready: email, phone, linkedin"
+P0171,later,over the per-account cap of 3; use when a seat frees up
+P0172,enrich,no title: find it before scoring
+P0173,ready,"ready: email, phone, linkedin"
+P0174,ready,"ready: email, phone, linkedin"
+P0175,ready,"ready: email, phone, linkedin"
+P0176,later,over the per-account cap of 3; use when a seat frees up
+P0177,later,over the per-account cap of 3; use when a seat frees up
+P0178,later,over the per-account cap of 3; use when a seat frees up
+P0179,ready,"ready: email, phone, linkedin"
+P0180,quarantine,person country DE outside ICP
+P0181,ready,"ready: email, phone, linkedin"
+P0182,enrich,no title: find it before scoring
+P0183,ready,"ready: email, phone, linkedin"
+P0184,later,over the per-account cap of 3; use when a seat frees up
+P0185,later,over the per-account cap of 3; use when a seat frees up
+P0186,ready,"ready: email, phone, linkedin"
+P0187,later,over the per-account cap of 3; use when a seat frees up
+P0188,ready,"ready: email, phone, linkedin"
+P0189,later,over the per-account cap of 3; use when a seat frees up
+P0190,ready,"ready: email, phone, linkedin"
+P0191,enrich,"identity doubt: personal email, not a work address"
+P0192,ready,"ready: email, phone, linkedin (moved up from later after a seat at the account freed up)"
+P0193,enrich,no title: find it before scoring
+P0194,quarantine,person status is left
+P0195,ready,"ready: email, phone, linkedin"
+P0196,ready,"ready: email, phone, linkedin"
+P0197,ready,"ready: email, phone, linkedin"
+P0198,ready,"ready: email, phone, linkedin"
+P0199,ready,"ready: email, phone, linkedin"
+P0200,later,over the per-account cap of 3; use when a seat frees up
+P0201,ready,"ready: email, phone, linkedin"
+P0202,later,over the per-account cap of 3; use when a seat frees up
+P0203,ready,"ready: email, phone, linkedin"
+P0204,review,possible duplicate of P0168 (same phone and last name at same account)
+P0205,ready,"ready: email, phone, linkedin"
+P0206,ready,"ready: email, phone, linkedin"
+P0207,ready,"ready: email, phone, linkedin"
+P0208,ready,"ready: email, phone, linkedin"
+P0209,ready,"ready: email, phone, linkedin"
+P0210,ready,"ready: email, phone, linkedin"
+P0211,ready,"ready: email, phone, linkedin"
+P0212,ready,"ready: email, phone, linkedin"
+P0213,later,over the per-account cap of 3; use when a seat frees up
+P0214,ready,"ready: email, phone, linkedin"
+P0215,ready,"ready: email, phone, linkedin"
+P0216,later,over the per-account cap of 3; use when a seat frees up
+P0217,ready,"ready: email, phone, linkedin"
+P0218,review,account_id not found in accounts file
+P0219,review,account_id not found in accounts file
+P0220,ready,"ready: email, phone, linkedin"
+P0221,ready,"ready: email, phone, linkedin"
+P0222,ready,"ready: email, phone, linkedin"
+P0223,ready,"ready: email, phone, linkedin"
+P0224,ready,"ready: email, phone, linkedin"
+P0225,ready,"ready: email, phone, linkedin"
+P0226,ready,"ready: email, phone, linkedin"
+P0227,later,over the per-account cap of 3; use when a seat frees up
+P0228,ready,"ready: email, phone, linkedin"
+P0229,quarantine,notes say 'not to contact': record it as do_not_contact
+P0230,ready,"ready: email, phone, linkedin"
+P0231,enrich,identity doubt: email domain lindenpoint-components.example is not on the account
+P0232,later,over the per-account cap of 3; use when a seat frees up
+P0233,ready,"ready: email, phone, linkedin"
+P0234,ready,"ready: email, phone, linkedin"
+P0235,ready,"ready: email, phone, linkedin"
+P0236,review,duplicate of P0114 (same email)
+P0237,ready,"ready: email, phone, linkedin"
+P0238,quarantine,linked record P0083 is do-not-contact (person status is do_not_contact)
+P0239,ready,"ready: email, phone, linkedin"
+P0240,later,over the per-account cap of 3; use when a seat frees up
+P0241,enrich,identity doubt: email domain glenwood-services.example is not on the account
+P0242,ready,"ready: email, phone, linkedin"
+P0243,enrich,identity doubt: profile URL may name a different person
+P0244,quarantine,person status is do_not_contact
+P0245,later,over the per-account cap of 3; use when a seat frees up
+P0246,later,over the per-account cap of 3; use when a seat frees up
+P0247,ready,"ready: email, phone, linkedin"
+P0248,later,over the per-account cap of 3; use when a seat frees up
+P0249,quarantine,notes say the person left the company ('Left for a role at a different firm in July 2026.'); set status left
+P0250,later,over the per-account cap of 3; use when a seat frees up
+P0251,quarantine,"notes say the person left the company ('Moved to another company in August, per their LinkedIn.'); set status left"
+P0252,later,over the per-account cap of 3; use when a seat frees up
+P0253,quarantine,title is never a buyer (Sales Representative)
+P0254,ready,"ready: email, phone, linkedin"
+P0255,ready,"ready: email, phone, linkedin"
+P0256,later,over the per-account cap of 3; use when a seat frees up
+P0257,ready,"ready: email, phone, linkedin"
+P0258,later,over the per-account cap of 3; use when a seat frees up
+P0259,quarantine,notes say the person left the company ('No longer with the company; joined another firm.'); set status left
+P0260,ready,"ready: email, phone, linkedin"
+P0261,review,possible duplicate of P0077 (same name at same account)
+P0262,later,over the per-account cap of 3; use when a seat frees up
+P0263,later,over the per-account cap of 3; use when a seat frees up
+P0264,later,over the per-account cap of 3; use when a seat frees up
+P0265,enrich,no usable email or phone
+P0266,ready,"ready: email, phone, linkedin"
+P0267,enrich,"identity doubt: personal email, not a work address"
+P0268,ready,"ready: email, phone, linkedin"
+P0269,ready,"ready: email, phone, linkedin"
+P0270,ready,"ready: email, phone, linkedin"
+P0271,later,over the per-account cap of 3; use when a seat frees up
+P0272,ready,"ready: email, phone"
+P0273,ready,"ready: email, phone, linkedin"
+P0274,later,over the per-account cap of 3; use when a seat frees up
+P0275,ready,"ready: email, phone, linkedin"
+P0276,later,over the per-account cap of 3; use when a seat frees up
+P0277,ready,"ready: email, phone, linkedin"
+P0278,ready,"ready: email, phone, linkedin"
+P0279,quarantine,account out of ICP: excluded industry: government
+P0280,ready,"ready: email, phone, linkedin"
+P0281,ready,"ready: email, phone, linkedin"
+P0282,ready,"ready: email, phone, linkedin"
+P0283,ready,"ready: email, phone, linkedin"
+P0284,ready,"ready: email, phone, linkedin"
+P0285,ready,"ready: email, phone, linkedin"
+P0286,later,over the per-account cap of 3; use when a seat frees up
+P0287,ready,"ready: email, phone, linkedin"
+P0288,ready,"ready: email, phone, linkedin"
+P0289,ready,"ready: email, phone, linkedin"
+P0290,ready,"ready: email, phone, linkedin"
+P0291,ready,"ready: email, phone, linkedin"
+P0292,later,over the per-account cap of 3; use when a seat frees up
+P0293,ready,"ready: email, phone, linkedin"
+P0294,ready,"ready: email, phone, linkedin"
+P0295,ready,"ready: email, phone, linkedin"
+P0296,later,over the per-account cap of 3; use when a seat frees up
+P0297,later,over the per-account cap of 3; use when a seat frees up
+P0298,later,over the per-account cap of 3; use when a seat frees up
+P0299,ready,"ready: email, phone, linkedin"
+P0300,ready,"ready: email, phone, linkedin"
+P0301,quarantine,person country MX outside ICP
+P0302,ready,"ready: email, phone, linkedin"
+P0303,quarantine,title is never a buyer (Procurement Intern)
+P0304,enrich,last_touch_date 2026-11-03 is after today (2026-10-20); confirm contact history
+P0305,ready,"ready: email, phone, linkedin"
+P0306,ready,"ready: email, phone, linkedin"
+P0307,ready,"ready: email, phone, linkedin"
+P0308,ready,"ready: email, phone, linkedin"
+P0309,ready,"ready: email, phone, linkedin"
+P0310,ready,"ready: email, phone, linkedin"
+P0311,later,over the per-account cap of 3; use when a seat frees up
+P0312,ready,"ready: email, phone, linkedin"
+P0313,ready,"ready: email, phone, linkedin"
+P0314,ready,"ready: email, phone, linkedin"
+P0315,ready,"ready: email, phone, linkedin"
+P0316,quarantine,notes say 'remove me': record it as do_not_contact
+P0317,ready,"ready: email, phone, linkedin"
+P0318,later,over the per-account cap of 3; use when a seat frees up
+P0319,later,over the per-account cap of 3; use when a seat frees up
+P0320,ready,"ready: email, phone, linkedin"
+P0321,ready,"ready: email, phone, linkedin"
+P0322,quarantine,notes say 'unsubscribe': record it as do_not_contact
+P0323,ready,"ready: email, phone, linkedin"
+P0324,ready,"ready: email, phone, linkedin"
+P0325,ready,"ready: email, phone, linkedin"
+P0326,ready,"ready: email, phone, linkedin"
+P0327,later,over the per-account cap of 3; use when a seat frees up
+P0328,enrich,identity doubt: email domain heroncrest-systems.example is not on the account
+P0329,ready,"ready: email, phone, linkedin"
+P0330,ready,"ready: email, phone, linkedin"
+P0331,ready,"ready: email, phone, linkedin"
+P0332,ready,"ready: email, phone, linkedin"
+P0333,enrich,no title: find it before scoring
+P0334,ready,"ready: email, phone, linkedin"
+P0335,ready,"ready: email, phone, linkedin"
+P0336,ready,"ready: email, phone, linkedin"
+P0337,later,over the per-account cap of 3; use when a seat frees up
+P0338,ready,"ready: email, phone, linkedin"
+P0339,ready,"ready: email, phone, linkedin"
+P0340,ready,"ready: email, phone, linkedin"
+P0341,ready,"ready: email, phone, linkedin"
+P0342,quarantine,person status is do_not_contact
+P0343,ready,"ready: email, phone, linkedin"
+P0344,ready,"ready: email, phone, linkedin"
+P0345,ready,"ready: email, phone, linkedin"
+P0346,later,over the per-account cap of 3; use when a seat frees up
+P0347,ready,"ready: email, phone, linkedin"
+P0348,ready,"ready: email, phone, linkedin"
+P0349,later,over the per-account cap of 3; use when a seat frees up
+P0350,ready,"ready: email, phone, linkedin"
+P0351,quarantine,title names another region (apac) and is not senior
+P0352,ready,"ready: email, phone, linkedin"
+P0353,review,possible duplicate of P0273 (same phone and last name at same account)
+P0354,ready,"ready: email, phone, linkedin"
+P0355,quarantine,notes say 'do not contact': record it as do_not_contact
+P0356,quarantine,title names another region (latam) and is not senior
+P0357,ready,"ready: email, phone, linkedin"
+P0358,ready,"ready: email, phone, linkedin"
+P0359,ready,"ready: email, phone, linkedin"
+P0360,ready,"ready: email, phone, linkedin"
+P0361,later,over the per-account cap of 3; use when a seat frees up
+P0362,ready,"ready: email, phone, linkedin"
+P0363,enrich,no usable email or phone
+P0364,ready,"ready: email, phone, linkedin"
+P0365,enrich,"identity doubt: personal email, not a work address"
+P0366,review,account_id not found in accounts file
+P0367,ready,"ready: email, phone, linkedin"
+P0368,enrich,identity doubt: profile URL may name a different person
+P0369,quarantine,person country FR outside ICP
+P0370,review,possible duplicate of P0043 (same name at same account)
+P0371,ready,"ready: email, phone, linkedin"
+P0372,ready,"ready: email, phone, linkedin (moved up from later after a seat at the account freed up)"
+P0373,ready,"ready: email, phone, linkedin"
+P0374,ready,"ready: email, phone, linkedin"
+P0375,quarantine,title is never a buyer (Finance Student Worker)
+P0376,review,duplicate of P0296 (same email)
+P0377,later,over the per-account cap of 3; use when a seat frees up
+P0378,ready,"ready: email, phone, linkedin"
+P0379,ready,"ready: email, phone, linkedin"
+P0380,ready,"ready: email, phone, linkedin"
+P0381,ready,"ready: email, phone, linkedin"
+P0382,ready,"ready: email, phone, linkedin"
+P0383,review,possible duplicate of P0108 (same name at same account)
+P0384,later,over the per-account cap of 3; use when a seat frees up
+P0385,later,over the per-account cap of 3; use when a seat frees up
+P0386,quarantine,person status is do_not_contact
+P0387,later,over the per-account cap of 3; use when a seat frees up
+P0388,later,over the per-account cap of 3; use when a seat frees up
+P0389,ready,"ready: email, phone, linkedin"
+P0390,later,over the per-account cap of 3; use when a seat frees up
+P0391,later,over the per-account cap of 3; use when a seat frees up
+P0392,ready,"ready: email, phone, linkedin"
+P0393,later,over the per-account cap of 3; use when a seat frees up
+P0394,quarantine,title is never a buyer (Accounts Payable Intern)
+P0395,later,over the per-account cap of 3; use when a seat frees up
+P0396,ready,"ready: email, phone, linkedin"
+P0397,quarantine,title names another region (anz) and is not senior
+P0398,ready,"ready: email, phone, linkedin"
+P0399,ready,"ready: email, phone, linkedin"
+P0400,ready,"ready: email, phone, linkedin"
+P0401,ready,"ready: email, phone, linkedin"
+P0402,ready,"ready: email, phone, linkedin"
+P0403,ready,"ready: email, phone, linkedin"
+P0404,ready,"ready: email, phone, linkedin"
+P0405,ready,"ready: email, phone, linkedin"
+P0406,enrich,last_touch_date 2026-10-28 is after today (2026-10-20); confirm contact history
+P0407,later,over the per-account cap of 3; use when a seat frees up
+P0408,quarantine,opt-out tag opted_out
+P0409,ready,"ready: email, phone, linkedin"
+P0410,ready,"ready: email, phone, linkedin"
+P0411,ready,"ready: email, phone, linkedin"
+P0412,ready,"ready: email, phone, linkedin"
+P0413,ready,"ready: email, phone, linkedin"
+P0414,quarantine,notes say the person left the company ('Now works at a competitor since the spring.'); set status left
+P0415,ready,"ready: email, phone, linkedin"
+P0416,later,over the per-account cap of 3; use when a seat frees up
+P0417,quarantine,notes say the person left the company ('Took a job elsewhere; ask who replaced them.'); set status left
+P0418,enrich,identity doubt: profile URL may name a different person
+P0419,ready,"ready: email, phone, linkedin"
+P0420,ready,"ready: email, phone, linkedin"
+P0421,quarantine,person status is left
+P0422,ready,"ready: email, phone, linkedin"
+P0423,ready,"ready: email, phone, linkedin"
+P0424,later,over the per-account cap of 3; use when a seat frees up
+P0425,ready,"ready: email, phone, linkedin"
+P0426,ready,"ready: email, phone"
+P0427,later,over the per-account cap of 3; use when a seat frees up
+P0428,ready,"ready: email, phone, linkedin"
+P0429,ready,"ready: email, phone, linkedin"
+P0430,later,over the per-account cap of 3; use when a seat frees up
+P0431,later,over the per-account cap of 3; use when a seat frees up
+P0432,ready,"ready: email, phone, linkedin"
+P0433,ready,"ready: email, phone, linkedin"
+P0434,later,over the per-account cap of 3; use when a seat frees up
+P0435,ready,"ready: email, phone, linkedin"
+P0436,enrich,no usable email or phone
+P0437,ready,"ready: email, phone, linkedin"
+P0438,quarantine,linked record P0229 is do-not-contact (notes say 'not to contact': record it as do_not_contact)
+P0439,ready,"ready: email, phone, linkedin"
+P0440,later,over the per-account cap of 3; use when a seat frees up
+P0441,ready,"ready: email, phone, linkedin"
+P0442,ready,"ready: email, phone, linkedin"
+P0443,later,over the per-account cap of 3; use when a seat frees up
+P0444,quarantine,title is never a buyer (Account Executive)
+P0445,ready,"ready: email, phone, linkedin"
+P0446,ready,"ready: email, phone, linkedin"
+P0447,ready,"ready: email, phone, linkedin"
+P0448,ready,"ready: email, phone, linkedin"
+P0449,ready,"ready: email, phone, linkedin"
+P0450,later,over the per-account cap of 3; use when a seat frees up
+P0451,later,over the per-account cap of 3; use when a seat frees up
+P0452,ready,"ready: email, phone, linkedin"
+P0453,ready,"ready: email, phone, linkedin"
+P0454,review,duplicate of P0178 (same email)
+P0455,later,over the per-account cap of 3; use when a seat frees up
+P0456,ready,"ready: email, phone, linkedin"
+P0457,ready,"ready: email, phone, linkedin"
+P0458,ready,"ready: email, phone, linkedin"
+P0459,quarantine,linked record P0085 is do-not-contact (opt-out tag opted_out)
+P0460,later,over the per-account cap of 3; use when a seat frees up
+P0461,later,over the per-account cap of 3; use when a seat frees up
+P0462,ready,"ready: email, phone, linkedin"
+P0463,ready,"ready: email, phone, linkedin"
+P0464,review,possible duplicate of P0441 (same phone and last name at same account)
+P0465,quarantine,account out of ICP: above the size ceiling (4800 > 2000)
+P0466,enrich,"identity doubt: personal email, not a work address"
+P0467,later,over the per-account cap of 3; use when a seat frees up
+P0468,later,over the per-account cap of 3; use when a seat frees up
+P0469,review,account_id not found in accounts file
+P0470,ready,"ready: email, phone, linkedin"
+P0471,ready,"ready: email, phone, linkedin"
+P0472,quarantine,account out of ICP: country GB is not in the ICP
+P0473,ready,"ready: email, phone, linkedin"
+P0474,enrich,identity doubt: profile URL may name a different person
+P0475,quarantine,tag moved: person may have left (set status left if true)
+P0476,ready,"ready: email, phone, linkedin"
+P0477,ready,"ready: email, phone, linkedin"
+P0478,enrich,last_touch_date 2027-01-20 is after today (2026-10-20); confirm contact history
+P0479,review,possible duplicate of P0078 (same phone and last name at same account)
+P0480,later,over the per-account cap of 3; use when a seat frees up
+P0481,quarantine,person country GB outside ICP
+P0482,ready,"ready: email, phone, linkedin"
+P0483,enrich,no usable email or phone
+P0484,ready,"ready: email, phone, linkedin"
+P0485,ready,"ready: email, phone, linkedin"
+P0486,review,duplicate of P0484 (same email)
+P0487,review,possible duplicate of P0203 (same phone and last name at same account)
+P0488,ready,"ready: email, phone, linkedin"
+P0489,later,over the per-account cap of 3; use when a seat frees up
+P0490,quarantine,person status is do_not_contact
+P0491,later,over the per-account cap of 3; use when a seat frees up
+P0492,ready,"ready: email, phone, linkedin (moved up from later after a seat at the account freed up)"
+P0493,later,over the per-account cap of 3; use when a seat frees up
+P0494,later,over the per-account cap of 3; use when a seat frees up
+P0495,ready,"ready: email, phone, linkedin"
+P0496,enrich,identity doubt: email domain emberline-clinics.example is not on the account
+P0497,ready,"ready: email, phone, linkedin"
+P0498,ready,"ready: email, phone, linkedin"
+P0499,ready,"ready: email, phone, linkedin"
+P0500,quarantine,title names another region (uk) and is not senior

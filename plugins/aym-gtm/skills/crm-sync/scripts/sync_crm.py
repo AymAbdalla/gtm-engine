@@ -3,7 +3,8 @@
 
 Reads book/people.csv (and book/accounts.csv), a fresh CRM export in
 input/crm-export/ (people.csv, optional accounts.csv, activity.csv,
-bounces.csv), log/activity.csv and the last run's sync/state.json.
+bounces.csv, opportunities.csv, replies.csv), log/activity.csv and the last
+run's sync/state.json.
 Writes plan files under sync/. It never contacts a CRM or any other system.
 
 Rungs: `plan` (default) writes the plan files. `copy` also applies the CRM
@@ -20,6 +21,9 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gtm_log  # noqa: E402  (shared log layout and vocabulary, copied in five skills)
+
 FIELDS = ["first_name", "last_name", "title", "email", "phone", "linkedin_url", "country", "status"]
 
 DEFAULT_SYNC = {
@@ -35,14 +39,28 @@ DEFAULT_SYNC = {
     "next_step_business_days": 3,
     "create_missing": True,
     "carry_forward_runs": 5,
-    "channels": ["email", "call", "linkedin", "meeting"],
-    "outcomes": ["sent", "connected", "no_answer", "voicemail", "bad_number", "gatekeeper", "replied",
-                 "interested", "not_now", "not_interested", "booked", "bounced", "opt_out",
-                 "wrong_person", "left"],
+    "channels": list(gtm_log.CHANNELS),
+    "outcomes": list(gtm_log.OUTCOMES),
     "engaged_outcomes": ["replied", "interested", "not_now", "booked"],
     "status_from_outcome": {"booked": "booked", "not_interested": "not_interested",
                             "opt_out": "do_not_contact", "wrong_person": "wrong_person", "left": "left"},
     "stop_outcomes": ["not_interested", "opt_out", "wrong_person", "left", "bounced"],
+    # Replies export (input/crm-export/replies.csv). A blank `kind` is read from the sender and the subject
+    # with these patterns (lowercase, matched anywhere); a reply that matches none, or more than one, goes
+    # to review. A bounce followed within bounce_ooo_days by an out-of-office from the same address goes to
+    # review too: the address may still work.
+    "bounce_ooo_days": 7,
+    "reply_patterns": {
+        "bounced_from": ["mailer-daemon", "postmaster", "mail delivery"],
+        "bounced": ["undeliverable", "delivery status notification", "delivery has failed", "delivery failure",
+                    "returned mail", "mail delivery failed", "failure notice", "address not found",
+                    "message not delivered"],
+        "out_of_office": ["out of office", "out of the office", "automatic reply", "auto reply", "auto-reply",
+                          "autoreply", "away from the office", "on vacation", "on annual leave"],
+        "opt_out": ["unsubscribe", "remove me", "take me off", "stop emailing", "do not contact",
+                    "don't contact", "opt out", "opt-out"],
+        "replied_prefixes": ["re:", "aw:", "sv:", "antw:"],
+    },
     "bounce_crm_field": "email_status",
     "bounce_crm_value": "invalid",
     "holidays": [],
@@ -69,10 +87,12 @@ REVIEW_COLS = ["review_id", "object", "record_id", "issue", "detail"]
 CONFLICT_COLS = ["object", "record_id", "person_id", "field", "book_value", "crm_value", "baseline",
                  "book_time", "crm_time", "reason"]
 REASON_COLS = ["person_id", "crm_id", "field", "book_value", "new_value", "reason"]
-LOG_COLS = ["activity_id", "timestamp", "person_id", "account_id", "channel", "direction", "sequence",
-            "step", "play_id", "angle", "opener", "outcome", "notes", "source"]
+LOG_COLS = list(gtm_log.COLUMNS)
 CADENCE_COLS = ["person_id", "account_id", "sequence", "last_step", "last_touch", "state", "reason",
                 "next_due"]
+REPLY_KINDS = ("bounced", "out_of_office", "opt_out", "replied")
+# A cell that starts with one of these opens a formula in a spreadsheet.
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 # ---------------------------------------------------------------- helpers
@@ -106,13 +126,21 @@ def read_csv(path):
         return list(reader.fieldnames or []), rows
 
 
-def write_csv(path, rows, cols):
+def safe_cell(text):
+    """Outside text (a reply subject, a sender, a CRM note) that would start a spreadsheet formula gets a
+    leading apostrophe, so a spreadsheet shows it as text instead of running it."""
+    text = "" if text is None else str(text)
+    return "'" + text if text.startswith(FORMULA_START) else text
+
+
+def write_csv(path, rows, cols, safe=()):
+    """Write rows under cols. Columns in `safe` ("*" for all) hold outside text and are neutralized."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         for r in rows:
-            w.writerow({c: r.get(c, "") for c in cols})
+            w.writerow({c: safe_cell(r.get(c, "")) if (safe == "*" or c in safe) else r.get(c, "") for c in cols})
 
 
 def file_hash(path):
@@ -185,7 +213,7 @@ def fingerprint(workspace, exp):
     """One hash over every input this run reads. Same inputs, same plan."""
     h = hashlib.sha256()
     for path in [exp / "people.csv", exp / "accounts.csv", exp / "activity.csv", exp / "bounces.csv",
-                 exp / "opportunities.csv",
+                 exp / "opportunities.csv", exp / "replies.csv",
                  workspace / "log/activity.csv", workspace / "book/people.csv", workspace / "book/accounts.csv",
                  workspace / "gtm.json"]:
         h.update(str(path.relative_to(workspace)).encode())
@@ -224,6 +252,31 @@ def outcome_entry(outcome, ts, evidence, sync, rules, where):
     if entry:
         entry["runs"] = 0
     return entry
+
+
+def classify_reply(row, patterns):
+    """(kind, problem). A given kind must be one of REPLY_KINDS. A blank kind is read from the sender and the
+    subject: exactly one of bounced, out_of_office and opt_out, else a reply prefix (Re:) from a person.
+    Anything else is a problem for review, never a guess."""
+    given = norm(row.get("kind"))
+    if given:
+        return (given, "") if given in REPLY_KINDS else ("", f"unknown kind {row.get('kind')!r}")
+    sender, subject = norm(row.get("from")), norm(row.get("subject"))
+    system = any(p in sender for p in patterns.get("bounced_from", []))
+    hits = set()
+    if system or any(p in subject for p in patterns.get("bounced", [])):
+        hits.add("bounced")
+    if any(p in subject for p in patterns.get("out_of_office", [])):
+        hits.add("out_of_office")
+    if any(p in subject for p in patterns.get("opt_out", [])):
+        hits.add("opt_out")
+    if len(hits) > 1:
+        return "", "reply matches more than one kind (" + ", ".join(sorted(hits)) + ")"
+    if hits:
+        return hits.pop(), ""
+    if any(subject.startswith(p) for p in patterns.get("replied_prefixes", [])):
+        return "replied", ""
+    return "", "could not tell what kind of reply this is"
 
 
 def add_business_days(start, n, holidays):
@@ -311,6 +364,7 @@ class Plan:
         self.to_crm, self.to_book, self.reasons = [], {}, []
         self.conflicts, self.review, self.to_log, self.notes = [], [], [], []
         self.needs_you = []
+        self.log_cols = LOG_COLS
 
     def crm(self, action, obj, record_id, field, current, new, reason, evidence=""):
         self.to_crm.append({"action": action, "object": obj, "record_id": record_id, "field": field,
@@ -415,7 +469,12 @@ def run(workspace, today, rung="plan", out=None, mapping_confirmed=False):
     _, opportunities = read_csv(exp / "opportunities.csv")
     _, crm_activity = read_csv(exp / "activity.csv")
     _, crm_bounces = read_csv(exp / "bounces.csv")
+    _, crm_replies = read_csv(exp / "replies.csv")
     log_cols, log_rows = read_csv(workspace / "log/activity.csv")
+    try:  # to-log.csv lines up with the log it will be appended to; a new log gets every column
+        plan.log_cols = gtm_log.write_header(log_cols)
+    except ValueError:
+        plan.log_cols = LOG_COLS
 
     state_path = out / "state.json"
     saved = json.loads(state_path.read_text(encoding="utf-8-sig")) if state_path.exists() else {}
@@ -424,6 +483,8 @@ def run(workspace, today, rung="plan", out=None, mapping_confirmed=False):
     # A rerun on the same inputs starts from the same state as the last run, so it gives the same plan.
     state = saved["input_state"] if rerun else {k: v for k, v in saved.items() if k not in ("fingerprint", "input_state")}
     watermark, wm_problem = parse_ts(state.get("watermark", ""), today)
+    reply_mark, rm_problem = parse_ts(state.get("reply_watermark", ""), today)
+    wm_problem = "; ".join(x for x in [wm_problem, rm_problem and f"reply watermark: {rm_problem}"] if x)
     processed = set(state.get("processed_activity", []))
     legacy_watermark = "processed_activity" not in state
     baseline = state.get("baseline", {})
@@ -631,7 +692,7 @@ def run(workspace, today, rung="plan", out=None, mapping_confirmed=False):
                     pending_bounce(plan, person, ts, new_pending, sync, fmap, "bounce logged", aid)
             continue
         valid_log.append((ts, r))
-        if aid not in crm_ext:
+        if aid not in crm_ext and not aid.startswith("reply-"):  # a reply row came from the CRM's own export
             plan.crm("log", "activity", aid, "*activity*", "",
                      f"{r.get('channel')} {r.get('direction')} {r.get('outcome')} {ts.date().isoformat()} person {r.get('person_id')}",
                      "in the log, not yet in the CRM")
@@ -710,6 +771,107 @@ def run(workspace, today, rung="plan", out=None, mapping_confirmed=False):
         if r.get("outcome") == "bounced":
             pending_bounce(plan, person, ts, new_pending, sync, fmap, "bounce in the CRM activity", rid)
 
+    # ---- replies export: human replies, out-of-office notes, bounces and opt-outs are kept apart. Only
+    # replies newer than the last good run's reply watermark count; a stopped run never moves it.
+    patterns, window = sync["reply_patterns"], timedelta(days=int(sync["bounce_ooo_days"]))
+    newest_reply, triaged, ooo_times, old_bounces = reply_mark, [], {}, {}
+    reply_counts = {k: 0 for k in REPLY_KINDS}
+    reply_counts["review"] = 0
+    for r in crm_replies:
+        email = (r.get("email") or "").strip().lower()
+        label = email or r.get(cols["id"], "") or "?"
+        ts, prob = parse_ts(r.get("timestamp", ""), today)
+        if prob or ts is None:
+            plan.flag("reply", label, "bad time in replies.csv", prob or "no time")
+            continue
+        kind, why = classify_reply(r, patterns)
+        new = reply_mark is None or ts > reply_mark
+        triaged.append((ts, label, r, kind, why, email, new))
+        if kind == "out_of_office" and email:
+            ooo_times.setdefault(email, []).append(ts)
+        if kind == "bounced" and email and not new:
+            old_bounces.setdefault(email, []).append(ts)
+    for r in crm_bounces:
+        ts, prob = parse_ts(r.get("timestamp", ""), today)
+        if ts is not None and watermark is not None and ts <= watermark and r.get("email"):
+            old_bounces.setdefault(r["email"].strip().lower(), []).append(ts)
+
+    def ooo_after(email, ts):
+        """The first out-of-office from this address within bounce_ooo_days after a bounce, or None."""
+        return next((t for t in sorted(ooo_times.get(email, [])) if ts <= t <= ts + window), None)
+
+    crm_by_id = {r.get(cols["id"], ""): r for r in crm_people if r.get(cols["id"])}
+
+    def contact(row):
+        cid = row.get(cols["id"], "")
+        if cid and len(matcher.by_crm.get(cid, [])) == 1:
+            return matcher.by_crm[cid][0]
+        hits = matcher.by_email.get((row.get("email") or "").strip().lower(), [])
+        return hits[0] if len(hits) == 1 else None
+
+    for ts, label, r, kind, why, email, new in sorted(triaged, key=lambda x: (x[0], x[1])):
+        if not new:
+            continue  # an earlier good run handled it
+        newest_reply = ts if newest_reply is None or ts > newest_reply else newest_reply
+        subject = (r.get("subject") or "").strip()
+        detail = f"from {r.get('from', '')} on {ts.date().isoformat()}, subject: {subject}"
+        if not kind:
+            reply_counts["review"] += 1
+            plan.flag("reply", label, why, detail)
+            continue
+        person = contact(r)
+        if person is None:
+            reply_counts["review"] += 1
+            plan.flag("reply", label, f"{kind.replace('_', ' ')} from someone not in the book", detail)
+            continue
+        reply_counts[kind] += 1
+        if kind == "bounced":
+            seen = ooo_after(email, ts)
+            if seen is not None:
+                plan.flag("reply", label, "a bounce then an out-of-office from the same address",
+                          f"bounced {ts.date().isoformat()}, out-of-office {seen.date().isoformat()}: the address may "
+                          "still work. Check it by hand. No stop and no invalid mark were planned.")
+                continue
+            pending_bounce(plan, person, ts, new_pending, sync, fmap, "bounce in the replies export", label)
+            continue
+        if kind == "out_of_office":
+            earlier = [b for b in old_bounces.get(email, []) if ts - window <= b <= ts]
+            pid = person["person_id"]
+            # Flag only a bounce that left a mark: one still waiting for the CRM, the book's bounced tag, or the
+            # CRM's own invalid mark. A pair an earlier run already sent to review marked nothing.
+            waiting = bool(earlier) and new_pending.pop(pid, None) is not None
+            in_book = bool(earlier) and "bounced" in split_list(person.get("tags"))
+            planned = bool(earlier) and not in_book and tag_planned(plan, pid, "bounced")
+            crm_row_now = crm_by_id.get(person.get("crm_id", ""), {})
+            crm_invalid = bool(earlier) and any(norm(crm_row_now.get(c)) == norm(sync["bounce_crm_value"])
+                                                for c in {cols["email_status"], sync["bounce_crm_field"]} if c)
+            if waiting or in_book or planned or crm_invalid:
+                marks = [m for m, on in (("The invalid mark is no longer planned.", waiting),
+                                         ("The book has the bounced tag: remove it if the address works.", in_book),
+                                         ("to-book.csv plans the bounced tag: leave it out if the address works.",
+                                          planned),
+                                         ("The CRM already marks the address invalid: correct it there if it "
+                                          "works.", crm_invalid)) if on]
+                plan.flag("reply", label, "an out-of-office after a bounce already marked",
+                          f"bounced {max(earlier).date().isoformat()}, out-of-office {ts.date().isoformat()}: the "
+                          "address may still work. Check it. " + " ".join(marks))
+        rid = "reply-" + hashlib.sha256(f"{ts.isoformat()}|{email}|{subject}".encode("utf-8")).hexdigest()[:12]
+        if rid in log_ids or rid in processed or rid in processed_now:
+            continue
+        processed_now.add(rid)
+        plan.to_log.append({"activity_id": rid, "timestamp": ts.isoformat(), "person_id": person["person_id"],
+                            "account_id": person.get("account_id", ""), "channel": "email", "direction": "in",
+                            "sequence": "", "step": "", "play_id": "", "angle": "", "opener": "", "outcome": kind,
+                            "notes": subject, "source": "import"})
+        if kind == "replied":
+            plan.flag("reply", label, "human reply: read it and answer", detail)
+        entry = outcome_entry(kind, ts, f"reply {rid}", sync, rules, " in the replies export")
+        if entry:
+            entry["from_crm"] = True
+            prev = outcome_changes.get(person["person_id"])
+            if prev is None or prev["since"] <= entry["since"]:
+                outcome_changes[person["person_id"]] = entry
+
     # ---- outcome changes: new ones plus unapplied ones from earlier runs
     export_by_id = {r.get(cols["id"], ""): r for r in crm_people if r.get(cols["id"])}
     for pid, old_entry in sorted(state.get("pending_book", {}).items()):
@@ -765,6 +927,12 @@ def run(workspace, today, rung="plan", out=None, mapping_confirmed=False):
             continue  # already handled; unconfirmed ones carry forward below
         if ts is not None:
             newest = ts if newest is None or ts > newest else newest
+        seen = ooo_after(r.get("email", "").strip().lower(), ts) if ts is not None else None
+        if seen is not None:
+            plan.flag("bounce", r.get("email", ""), "a bounce then an out-of-office from the same address",
+                      f"bounced {ts.date().isoformat()}, out-of-office {seen.date().isoformat()}: the address may "
+                      "still work. Check it by hand. No stop and no invalid mark were planned.")
+            continue
         pending_bounce(plan, person, ts, new_pending, sync, fmap, "bounce in the CRM export", r.get("email", ""))
 
     # Unconfirmed bounces from earlier runs carry forward, in the book and in the CRM.
@@ -822,15 +990,16 @@ def run(workspace, today, rung="plan", out=None, mapping_confirmed=False):
         r["review_id"] = f"R{i:03d}"
 
     out.mkdir(parents=True, exist_ok=True)
-    write_csv(out / "to-crm.csv", plan.to_crm, TO_CRM_COLS)
+    write_csv(out / "to-crm.csv", plan.to_crm, TO_CRM_COLS, safe=("evidence",))  # evidence can be a reply's address
     book_cols = ["person_id", "account_id", "crm_id"] + [f for f in sync["fields"] if f not in ("crm_id",)] + ["tags"]
     write_csv(out / "to-book.csv", sorted(plan.to_book.values(), key=lambda r: (r.get("person_id") == "", r.get("person_id"), r.get("crm_id"))), book_cols)
     write_csv(out / "to-book-reasons.csv", plan.reasons, REASON_COLS)
     plan.account_updates, plan.live_kept = account_updates(accounts, crm_accounts, opportunities, cols)
     write_csv(out / "to-book-accounts.csv", plan.account_updates, ACCT_UPDATE_COLS)
-    write_csv(out / "to-log.csv", sorted(plan.to_log, key=lambda r: (r["timestamp"], r["activity_id"])), LOG_COLS)
+    write_csv(out / "to-log.csv", sorted(plan.to_log, key=lambda r: (r["timestamp"], r["activity_id"])),
+              plan.log_cols, safe=("notes",))
     write_csv(out / "conflicts.csv", plan.conflicts, CONFLICT_COLS)
-    write_csv(out / "review.csv", plan.review, REVIEW_COLS)
+    write_csv(out / "review.csv", plan.review, REVIEW_COLS, safe="*")
     write_csv(out / "cadence.csv", cadence, CADENCE_COLS)
 
     copy_result = None
@@ -840,6 +1009,7 @@ def run(workspace, today, rung="plan", out=None, mapping_confirmed=False):
     new_state = {
         "last_run": today.isoformat(),
         "watermark": newest.isoformat() if newest else "",
+        "reply_watermark": newest_reply.isoformat() if newest_reply else "",
         "datasets": ds_state,
         "export_ids": sorted(set(export_ids)),
         "baseline": {k: new_baseline[k] for k in sorted(new_baseline)},
@@ -860,7 +1030,7 @@ def run(workspace, today, rung="plan", out=None, mapping_confirmed=False):
         "review_people": accounted["review"], "to_crm": len(plan.to_crm),
         "to_book_rows": len(plan.to_book), "to_log": len(plan.to_log), "conflicts": len(plan.conflicts),
         "review": len(plan.review), "pending_bounces": len(new_pending), "unchanged": unchanged,
-        "state_saved": state_saved, "rerun": rerun,
+        "state_saved": state_saved, "rerun": rerun, "replies": reply_counts,
     }
     assert summary["matched"] + summary["new_in_crm"] + summary["review_people"] == len(crm_people), \
         "every export row must be accounted for"
@@ -948,8 +1118,8 @@ def build_cadence(valid_log, people, sync, holidays):
         if r.get("outcome") in engaged and r.get("direction", "in") in ("in", "out"):
             replied_accounts.setdefault(acct, (ts, pid))
         seq = r.get("sequence", "")
-        if not seq:
-            continue
+        if not seq or gtm_log.not_a_touch(r.get("outcome")):
+            continue  # a held or admin-closed step was never done: it moves nothing
         cur = state.setdefault((pid, seq), {"person_id": pid, "account_id": acct, "sequence": seq,
                                             "last_step": "", "last_touch": "", "state": "active",
                                             "reason": "", "next_due": ""})
@@ -1050,6 +1220,10 @@ def write_report(out, plan, s, sync, rung, copy_result, wm_problem, today, mappi
         needs.append(f"Live deal kept at {', '.join(kept)}: the opportunities export has no row for "
                      + ("it" if len(kept) == 1 else "them")
                      + ". Outbound stays off until an export shows the deal closed. Check the export is complete.")
+    human = (s.get("replies") or {}).get("replied", 0)
+    if human:
+        needs.append(f"Read and answer {human} human repl{'y' if human == 1 else 'ies'} (listed in `review.csv`). "
+                     "A reply stops the account's sequences once `to-log.csv` is in the log.")
     if plan.to_log:
         needs.append(f"Append the {len(plan.to_log)} row(s) in `to-log.csv` to `log/activity.csv`.")
     if wm_problem:
@@ -1064,6 +1238,10 @@ def write_report(out, plan, s, sync, rung, copy_result, wm_problem, today, mappi
               f"- Activity rows to add to the log: {s['to_log']}",
               f"- Conflicts: {s['conflicts']}; review items: {s['review']}",
               f"- Bounces waiting for CRM confirmation: {s['pending_bounces']}"]
+    rc = s.get("replies") or {}
+    if any(rc.values()):
+        lines.append(f"- New replies: {rc['replied']} human, {rc['out_of_office']} out-of-office, {rc['bounced']} "
+                     f"bounced, {rc['opt_out']} opt-out, {rc['review']} for review")
     if s["unchanged"]:
         lines.append(f"- Unchanged since the last run: {', '.join(s['unchanged'])}")
     if s["rerun"]:

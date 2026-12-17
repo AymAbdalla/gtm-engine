@@ -364,6 +364,16 @@
         "expires_days": 365,
         "seat": "decision maker"
       },
+      "acquisition": {
+        "weight": 4,
+        "expires_days": 365,
+        "seat": "decision maker"
+      },
+      "vendor_change": {
+        "weight": 3,
+        "expires_days": 180,
+        "seat": "decision maker"
+      },
       "topic_intent": {
         "weight": 3,
         "expires_days": 30,
@@ -422,7 +432,8 @@
       "cost_of_waiting",
       "smaller_ask",
       "referral",
-      "close_the_loop"
+      "close_the_loop",
+      "teaser_offer"
     ],
     "proof_max_age_days": 365,
     "intent_words": [
@@ -485,7 +496,51 @@
       "ipo",
       "launched",
       "expanded"
+    ],
+    "history_phrases": [
+      "we spoke",
+      "we talked",
+      "when we met",
+      "since we met",
+      "our call",
+      "our conversation",
+      "our last conversation",
+      "as we discussed",
+      "as discussed",
+      "you mentioned",
+      "you told me",
+      "you evaluated",
+      "your evaluation",
+      "you looked at us",
+      "when you looked at",
+      "your trial",
+      "your demo",
+      "the demo you",
+      "last time we",
+      "reconnect",
+      "reconnecting",
+      "following up on our"
+    ],
+    "referral_phrases": [
+      "referred me",
+      "referred by",
+      "suggested i reach out",
+      "suggested i contact",
+      "suggested we talk",
+      "suggested we speak",
+      "introduced us",
+      "introduced me",
+      "intro from",
+      "introduction from",
+      "recommended i",
+      "pointed me to you",
+      "asked me to reach out",
+      "mutual connection",
+      "our mutual"
     ]
+  },
+  "outreach": {
+    "require_sent_ref": true
   },
   "daily": {
     "user_timezone": "America/New_York",
@@ -586,7 +641,13 @@
     "benchmark_alarm_factor": 10,
     "lag_lookback_days": 30,
     "cohort_maturation_days": 21,
-    "cohort_weeks": 8
+    "cohort_weeks": 8,
+    "exposed_meeting_sources": [
+      "inbound",
+      "introduction",
+      "partner"
+    ],
+    "count_tolerance": 2
   },
   "motion": {
     "max_nodes": 15,
@@ -638,6 +699,14 @@
       "growth": [
         "decision_maker",
         "champion"
+      ],
+      "acquisition": [
+        "decision_maker",
+        "champion"
+      ],
+      "vendor_change": [
+        "decision_maker",
+        "champion"
       ]
     },
     "max_quiet_runs": 3,
@@ -650,7 +719,10 @@
     "event": {
       "invites_per_account": 2,
       "finish_days_before": 2,
-      "file": "input/events.csv"
+      "file": "input/events.csv",
+      "phase": "before",
+      "attendance_file": "input/attendance.csv",
+      "sequences_by_attendance": {}
     },
     "reactivation": {
       "min_quiet_days": 60,
@@ -659,7 +731,9 @@
       "account_tags": [
         "lost_deal"
       ],
-      "recent_touch_days": 14
+      "recent_touch_days": 14,
+      "source": "rhythm",
+      "evaluations_file": "input/past-evaluations.csv"
     },
     "multithread": {
       "engaged_outcomes": [
@@ -697,7 +771,30 @@
       "call back",
       "intro"
     ],
-    "holdout_share": 0
+    "holdout_share": 0,
+    "job_change": {
+      "file": "input/moves.csv",
+      "engaged_outcomes": [
+        "replied",
+        "interested",
+        "not_now",
+        "booked",
+        "connected"
+      ],
+      "champion_tags": [
+        "champion"
+      ]
+    },
+    "relationship": {
+      "file": "input/relationships.csv"
+    },
+    "route_priority": [
+      "past_champion",
+      "partner",
+      "investor",
+      "mutual_connection",
+      "alumni"
+    ]
   },
   "sync": {
     "fields": [
@@ -747,6 +844,52 @@
       "left company": "left",
       "no longer at company": "left"
     },
-    "status_to_crm": {}
+    "status_to_crm": {},
+    "bounce_ooo_days": 7,
+    "reply_patterns": {
+      "bounced_from": [
+        "mailer-daemon",
+        "postmaster",
+        "mail delivery"
+      ],
+      "bounced": [
+        "undeliverable",
+        "delivery status notification",
+        "delivery has failed",
+        "delivery failure",
+        "returned mail",
+        "mail delivery failed",
+        "failure notice",
+        "address not found",
+        "message not delivered"
+      ],
+      "out_of_office": [
+        "out of office",
+        "out of the office",
+        "automatic reply",
+        "auto reply",
+        "auto-reply",
+        "autoreply",
+        "away from the office",
+        "on vacation",
+        "on annual leave"
+      ],
+      "opt_out": [
+        "unsubscribe",
+        "remove me",
+        "take me off",
+        "stop emailing",
+        "do not contact",
+        "don't contact",
+        "opt out",
+        "opt-out"
+      ],
+      "replied_prefixes": [
+        "re:",
+        "aw:",
+        "sv:",
+        "antw:"
+      ]
+    }
   }
 }

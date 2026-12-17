@@ -10,7 +10,7 @@
 
 ## Placing calls
 
-Calls are placed in card order, in two passes:
+Calls are placed in card order (callback cards first), in two passes:
 
 1. **Preferred hours:** a slot whose start and end fall inside `daily.preferred_window` in the prospect's own time zone (default 9am to 5pm).
 2. **Default calling window:** any free slot inside `daily.call_window` in the prospect's time zone (default 8am to 9pm, the US federal telemarketing default). Several states are stricter (earlier evening end, later start, no Sunday calls), so set the window for the places you call. The skill does not check state rules.

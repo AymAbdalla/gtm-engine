@@ -2,6 +2,9 @@
 """Build the prospect book (one row per person) and the account book (one row
 per account) from raw source files, keeping the user's edits on every rebuild.
 
+Reads log/activity.csv when it exists, to compare the buying-group lanes
+outbound has touched with the lanes it has a contact in.
+
 Writes only under the book folder:
   people.csv, accounts.csv, fixes.csv, conflicts.csv, accounts.md,
   .built/people.csv and .built/accounts.csv (the merged source values from the
@@ -13,6 +16,7 @@ Standard library only. No network. Never writes to a CRM or a sequencer.
 
 import argparse
 import csv
+import datetime as dt
 import hashlib
 import json
 import re
@@ -31,12 +35,13 @@ PEOPLE_ADDED = ["persona", "lane", "role", "send_ok", "send_block_reason", "foll
 ACCOUNT_COLS = ["account_id", "name", "domain", "other_domains", "employees", "industry",
                 "country", "tier", "relationship", "status", "owner", "crm_id", "notes"]
 ACCOUNT_ADDED = ["people_count", "buying_group_count", "send_ok_count", "readiness",
-                 "lanes_covered", "lanes_missing", "strategy", "strategy_reason",
+                 "lanes_covered", "lanes_missing", "lanes_touched", "lanes_untouched", "strategy", "strategy_reason",
                  "strategy_override", "pain", "pain_status", "next_step", "tags"]
 COMPUTED_PEOPLE = {"persona", "lane", "role", "send_ok", "send_block_reason", "call_ok",
                    "call_block_reason", "linkedin_ok", "linkedin_block_reason", "timezone_source"}
 COMPUTED_ACCOUNTS = {"people_count", "buying_group_count", "send_ok_count", "readiness",
-                     "lanes_covered", "lanes_missing", "strategy", "strategy_reason"}
+                     "lanes_covered", "lanes_missing", "lanes_touched", "lanes_untouched", "strategy",
+                     "strategy_reason"}
 
 DEFAULT_GATE = {
     "email_status_ok": ["verified"],
@@ -73,6 +78,51 @@ DEFAULT_BOOK = {
     "reengage_person_tags": ["past_reply"],
     "reply_tags": ["replied", "past_reply", "not_now"],
 }
+
+
+# The shared touch rule, copied from gtm_log.is_touch. The five log skills carry gtm_log.py; account-book does
+# not, so tests/test_gtm_account_book.py checks this copy against it for every channel, direction and outcome.
+TOUCH_CHANNELS = ("email", "call", "linkedin")
+NOT_A_TOUCH = ("held", "closed_admin")
+LOG_NEEDS = ("timestamp", "person_id", "account_id", "channel", "direction", "outcome")
+
+
+def is_touch(channel, direction, outcome):
+    """An outbound email, call or LinkedIn row (or one with a blank channel) that was not held or closed
+    as admin. A held or admin-closed task never reached the person."""
+    ch = (channel or "").strip().lower()
+    return ((ch == "" or ch in TOUCH_CHANNELS) and (direction or "").strip().lower() == "out"
+            and (outcome or "").strip().lower() not in NOT_A_TOUCH)
+
+
+def read_touches(path, people, today):
+    """Who outbound has touched, from log/activity.csv. A touch counts for the account the book has the
+    person at, so a row naming another account is skipped, and so is a row for a person not in the book or
+    with a blank, unreadable or future date. Returns {"checked": False, "why": ...} when there is no usable log."""
+    if not path.is_file():
+        return {"checked": False, "why": "No activity log (log/activity.csv), so lanes touched were not checked."}
+    rows, cols = read_csv(path)
+    missing = [c for c in LOG_NEEDS if c not in cols]
+    if missing:
+        return {"checked": False, "why": "log/activity.csv has no " + ", ".join(missing)
+                + " column, so lanes touched were not checked."}
+    at = {p["person_id"]: p.get("account_id", "") for p in people}
+    last = dt.date.fromisoformat(today)
+    touched, used, skipped = set(), 0, 0
+    for r in rows:
+        if not is_touch(r.get("channel"), r.get("direction"), r.get("outcome")):
+            continue
+        pid = r.get("person_id", "")
+        try:
+            day = dt.date.fromisoformat((r.get("timestamp") or "")[:10])
+        except ValueError:
+            day = None
+        if pid not in at or day is None or day > last or (r.get("account_id") and r["account_id"] != at[pid]):
+            skipped += 1
+            continue
+        touched.add(pid)
+        used += 1
+    return {"checked": True, "touched": touched, "used": used, "skipped": skipped}
 
 
 def load_config(workspace):
@@ -768,6 +818,7 @@ def build(workspace, out_dir, today, signals_path=None, export_ids=None):
         p["call_ok"], p["call_block_reason"] = call_gate(p, acct, rules)
         p["linkedin_ok"], p["linkedin_block_reason"] = linkedin_gate(p, acct, rules)
 
+    touches = read_touches(workspace / "log" / "activity.csv", people, today)
     for aid, a in accounts.items():
         group = by_acct.get(aid, [])
         buying = [p for p in group if p["persona"]]
@@ -785,6 +836,12 @@ def build(workspace, out_dir, today, signals_path=None, export_ids=None):
             a["readiness"] = "prospect"
         a["lanes_covered"] = ";".join(covered)
         a["lanes_missing"] = ";".join(l for l in lanes if l not in covered)
+        # An account touched once is not covered: lanes touched against lanes with a contact. Blank with no log.
+        a["lanes_touched"] = a["lanes_untouched"] = ""
+        if touches["checked"]:
+            hit = [l for l in covered if any(p["lane"] == l and p["person_id"] in touches["touched"] for p in buying)]
+            a["lanes_touched"] = ";".join(hit)
+            a["lanes_untouched"] = ";".join(l for l in covered if l not in hit)
         if not a.get("pain_status"):
             a["pain_status"] = "hypothesis"
 
@@ -815,7 +872,7 @@ def build(workspace, out_dir, today, signals_path=None, export_ids=None):
     write_csv(out_dir / "fixes.csv", fixes, ["person_id", "crm_id", "field", "crm_value", "book_value"])
     write_csv(out_dir / "conflicts.csv", conflicts,
               ["person_id", "field", "book_value", "source_value", "source", "note"])
-    (out_dir / "accounts.md").write_text(summary_md(acct_list, today), encoding="utf-8")
+    (out_dir / "accounts.md").write_text(summary_md(acct_list, today, touches), encoding="utf-8")
 
     result = {"people": len(people), "accounts": len(acct_list), "fixes": len(fixes),
               "conflicts": len(conflicts),
@@ -823,6 +880,8 @@ def build(workspace, out_dir, today, signals_path=None, export_ids=None):
               "no_crm_id": sum(not p.get("crm_id") for p in people),
               "manual": sum("manual" in split_list(p.get("source")) for p in people),
               "ids_adopted": len(adopted),
+              "touched_not_covered": (len(touched_not_covered(acct_list)) if touches["checked"]
+                                      else "not checked (no usable activity log)"),
               "warnings": warnings}
     if export_ids:
         result.update(export(people, accounts, export_ids, out_dir, p_cols))
@@ -873,13 +932,36 @@ def export(people, accounts, ids, out_dir, cols):
     return {"exported": len(keep), "left_out": len(left)}
 
 
-def summary_md(accounts, today):
+def touched_not_covered(accounts):
+    """Accounts outbound has touched in at least one lane while another lane with a contact is untouched.
+    Accounts where outbound is off (excluded, hold, live) are left out: nobody there should be worked."""
+    return [a for a in accounts if a.get("lanes_touched") and a.get("lanes_untouched")
+            and a.get("strategy") not in NO_OUTBOUND]
+
+
+def summary_md(accounts, today, touches=None):
     lines = [f"# Account Book ({today})", "",
              "| Account | Strategy | Why | Readiness | Send-ready | Lanes missing |",
              "|---|---|---|---|---|---|"]
     for a in accounts:
         lines.append(f"| {a.get('name', a['account_id'])} | {a['strategy']} | {a['strategy_reason']} | "
                      f"{a['readiness']} | {a['send_ok_count']} | {a['lanes_missing'] or 'none'} |")
+    lines += ["", "## Touched but not covered", ""]
+    if not touches or not touches["checked"]:
+        lines.append((touches or {}).get("why") or "Lanes touched were not checked.")
+    else:
+        lines.append(f"Lanes touched come from log/activity.csv: {touches['used']} touch row(s) matched people in "
+                     f"the book; {touches['skipped']} were skipped (a person not in the book at that account, or a "
+                     "blank, unreadable or future date). An account touched in one lane is not covered: the "
+                     "untouched lanes below have a contact nobody has reached yet.")
+        lines.append("")
+        flagged = touched_not_covered(accounts)
+        for a in flagged:
+            touched = a["lanes_touched"].replace(";", ", ")
+            untouched = a["lanes_untouched"].replace(";", ", ")
+            lines.append(f"- {a.get('name') or a['account_id']}: touched {touched}; untouched {untouched}.")
+        if not flagged:
+            lines.append("- None. Every account outbound has touched has a touch in each lane it has a contact for.")
     lines += ["", "Pain lines stay a hypothesis until someone hears them on a call.", ""]
     return "\n".join(lines)
 

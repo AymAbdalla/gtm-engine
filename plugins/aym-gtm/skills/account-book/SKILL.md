@@ -24,6 +24,7 @@ All paths sit in the GTM workspace (default `./gtm`). See [book schema](referenc
 - `input/verified.csv` is data-quality's `verified/book.csv` (not `safe.csv`): everyone it checked, with the verification result in `email_status`. Wherever it sits in `book.sources`, it decides `email_status` and `email_score` for the people it checked, applied after your edits: the email must be the address that was checked and the result must be `verified`, or email is blocked. An edit can make it stricter but never clear a bad result, and a changed address (yours or the CRM's) is `unverified` until checked again; each such case is listed in `conflicts.csv`. Two results for one person keep the worse; a blank result counts as `unverified`. The verified file is named by path: `book.verified_source` (default `input/verified.csv`), and data-quality's own `verified/book.csv` also counts if you list it directly.
 - Optional people updates from crm-sync: copy `sync/to-book.csv` to `input/crm-updates.csv` and put it first in `book.sources`. Only its changed fields are filled, so blanks never wipe a value.
 - Optional `signals/scored.csv` from signal-score.
+- Optional `log/activity.csv`, the shared activity log: used only to compare the buying-group lanes outbound has touched with the lanes the book has a contact in. Without it the two lane-touch columns stay blank and `accounts.md` says they were not checked.
 
 When the user has no workspace yet, ask for their account and people files, or offer the made-up example in [assets/example](assets/example/README.md). Customer or employer data stays where the user is allowed to keep it. Do not copy it into this skill or any public place.
 
@@ -32,14 +33,14 @@ When the user has no workspace yet, ask for their account and people files, or o
 1. **Check the inputs.** Confirm the workspace path, which source files exist and their order. Read [merge rules](references/merge-rules.md) if the user asks how conflicts resolve.
 2. **Build the book.** Run:
    `python3 <skill-dir>/scripts/build_book.py --workspace <workspace> --today YYYY-MM-DD`
-   It writes `book/people.csv`, `book/accounts.csv`, `book/fixes.csv`, `book/conflicts.csv`, `book/accounts.md`, and `book/.built/` (the merged source values from the last build, used to spot your edits; do not edit these).
+   It writes `book/people.csv`, `book/accounts.csv`, `book/fixes.csv`, `book/conflicts.csv`, `book/accounts.md`, and `book/.built/` (the merged source values from the last build, used to spot your edits; do not edit these). With a log, `accounts.md` also lists accounts that were touched but not covered.
 3. **Rank top accounts** when the user wants a focus list:
    `python3 <skill-dir>/scripts/rank_accounts.py --workspace <workspace> --today YYYY-MM-DD`
    The first run freezes the list in `book/top.json`. Later runs keep it and only report challengers. See [strategy and ranking](references/strategy.md).
 4. **Export a send list** when the user names accounts:
    `python3 <skill-dir>/scripts/build_book.py --workspace <workspace> --today YYYY-MM-DD --export A01,A02`
    `book/export.csv` holds people whose `send_ok` is `yes`. An unknown account id stops the run with an error. `book/export-left-out.csv` lists everyone else at those accounts with the reason.
-5. **Review with the user.** Walk through `accounts.md`, `conflicts.csv` and `fixes.csv`. Point out accounts on hold or excluded, lanes with no contact, and people blocked by the gate.
+5. **Review with the user.** Walk through `accounts.md`, `conflicts.csv` and `fixes.csv`. Point out accounts on hold or excluded, lanes with no contact, accounts touched in one lane with other lanes untouched, and people blocked by the gate.
 
 ## Rules that matter most
 
@@ -49,6 +50,7 @@ When the user has no workspace yet, ask for their account and people files, or o
 - **Never delete because data went missing.** A blank source value keeps the book value.
 - **Send gate before any export.** `send_ok` is `yes` only for a buyer at an account where outbound is allowed, with a safe email. Accounts outside the ICP (the shared fit rule in `scripts/gtm_fit.py`: size floor and ceiling, countries, industries, tech, excluded relationships), accounts whose fit is unknown because a field is blank, and held and live-deal accounts stay out, and so do not-buyer titles. The same person and account checks set `call_ok` and `linkedin_ok`, so a person blocked for who they are or where they work is blocked on every channel. See [send gate](references/send-gate.md).
 - **A live deal beats everything but a hold.** An account with an open deal gets strategy `live`, even if someone there replied before, and nobody there is contacted. The deal owner leads.
+- **An account touched once is not covered.** `lanes_touched` names the lanes where someone in the buying group has an outbound touch in the log (the shared touch rule: a held or admin-closed task is not a touch); `lanes_untouched` names the lanes with a contact nobody has touched. A touch counts for the account the book has the person at now. Accounts where outbound is off are never flagged.
 - **Ready means a decision maker can be reached.** `ready` needs at least `book.ready_min` send-ready buyers, including the roles in `book.ready_requires_roles` (default a decision maker).
 - **Pain is a hypothesis until someone hears it on a call.** Change `pain_status` to `heard` only then.
 - **Facts need a source.** Any claim added to `pain` or `notes` about an account names where it came from and when.
@@ -62,7 +64,7 @@ The skill does not clean raw lists, verify emails, call any vendor, write to a C
 Tell the user:
 - the files written, with paths
 - counts: people, accounts, send-ready people, fixes, conflicts, people with no CRM id, people added by hand
-- accounts by strategy and readiness, and lanes with no contact
+- accounts by strategy and readiness, lanes with no contact, and accounts touched but not covered (or that the check did not run because there is no log)
 - who was left out of an export and why
 - what needs them: resolve conflicts, make the CRM fixes, confirm any challenger before changing the top list
 - what the skill did not do: send, enroll, or write to any system

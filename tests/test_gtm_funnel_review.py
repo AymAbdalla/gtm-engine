@@ -1,8 +1,10 @@
 """Rule checks for aym-gtm funnel-review (funnel_report.py) on made-up data."""
+import contextlib
 import csv
 import datetime as dt
 import hashlib
 import importlib.util
+import io
 import json
 import shutil
 import tempfile
@@ -517,6 +519,235 @@ class HoldoutLift(Workspace):
         self.assertIn("## Play holdouts", text)
         self.assertIn("6 of 20", text)
         self.assertIn("1 of 20", text)
+
+
+FULL_COLS = LOG_COLS + ["evidence", "due_date", "meeting_source"]
+
+
+class Exposure(Workspace):
+    """S7, method 14: a meeting that came inbound, by introduction or through a partner was exposed, not sourced."""
+
+    def test_inbound_or_introduced_meeting_is_never_credited(self):
+        log = Log()
+        for i in range(20):
+            log.add("2026-10-14", "t{}".format(i), "email", "out", "sent", angle="trigger", play_id="p1")
+        log.add("2026-10-16", "t0", "email", "in", "booked", play_id="p1")                     # sourced by the play
+        log.add("2026-10-17", "t1", "meeting", "in", "booked", play_id="p1", meeting_source="inbound")
+        log.add("2026-10-18", "t2", "meeting", "in", "booked", meeting_source="Introduction")
+        write_csv(self.ws / "log" / "activity.csv", FULL_COLS, log.rows)
+        res = self.run_build(7)
+        # One sourced meeting among 20 people touched; the other two are exposed, not sourced.
+        self.assertEqual(res["current"]["booked_people"], 1)
+        self.assertEqual((res["current"]["meeting_rate"]["k"], res["current"]["meeting_rate"]["n"]), (1, 20))
+        text = self.report()
+        own = [line for line in text.splitlines() if line.startswith("Exposed before, not sourced:")]
+        self.assertEqual(len(own), 1, "exposed meetings need one line of their own")
+        self.assertIn("2 people", own[0])
+        self.assertIn("2 of them were touched before", own[0])
+        self.assertIn("- 1 of 1 people booked came from p1.", text)
+
+
+class ReportedCounts(Workspace):
+    """S7, method 14: when another report's reply count disagrees with the log, that reply rate is left out."""
+
+    def setup_log(self):
+        log = Log()
+        for i in range(20):
+            log.add("2026-10-14", "r{}".format(i), "email", "out", "sent", angle="trigger", sequence="seq-a", step="1")
+        for i in range(4):
+            log.add("2026-10-15", "r{}".format(i), "email", "in", "replied")
+        self.write(log)
+
+    def reported(self, rows):
+        write_csv(self.ws / "funnel" / "reported.csv", ["sequence", "metric", "count", "from", "to"], rows)
+
+    def test_a_count_that_disagrees_leaves_the_reply_rate_out_and_shows_both(self):
+        self.setup_log()
+        # The whole current period (7 days ending Oct 20), every sequence: the log has 4 replies, the report 9.
+        self.reported([{"sequence": "", "metric": "replies", "count": "9", "from": "2026-10-14", "to": "2026-10-20"}])
+        res = self.run_build(7)
+        cell = res["current"]["reply_rate"]
+        self.assertIsNone(cell["rate"])
+        self.assertTrue(cell["label"].startswith("left out"), cell["label"])
+        head = [line for line in self.report().splitlines() if line.startswith("| Reply rate")][0]
+        self.assertIn("4 of 20", head)
+        self.assertIn("9", head.split("left out", 1)[1])
+        with open(self.ws / "out" / "metrics-2026-10-20.csv", newline="") as fh:
+            row = [r for r in csv.DictReader(fh) if r["period"] == "current" and r["metric"] == "reply_rate"][0]
+        self.assertEqual(row["rate"], "")
+        self.assertTrue(row["label"].startswith("left out"))
+
+    def test_within_tolerance_agrees_and_a_disagreeing_sequence_inside_the_period_leaves_the_headline_out(self):
+        self.setup_log()
+        self.reported([
+            {"sequence": "", "metric": "replies", "count": "6", "from": "2026-10-14", "to": "2026-10-20"},  # off by 2
+            {"sequence": "seq-a", "metric": "replies", "count": "1", "from": "2026-10-14", "to": "2026-10-16"},  # off by 3
+            # Off by more than 2, but its dates are before both review periods (7 days each), so no headline changes.
+            {"sequence": "seq-b", "metric": "replies", "count": "8", "from": "2026-09-01", "to": "2026-09-05"}])
+        res = self.run_build(7)
+        rep = res.get("reported")
+        self.assertTrue(rep, "no reported counts in the result")
+        by_seq = {r["sequence"]: r for r in rep}
+        self.assertTrue(by_seq[""]["agree"])
+        self.assertFalse(by_seq["seq-a"]["agree"])
+        self.assertEqual(by_seq["seq-a"]["log"], 4)
+        self.assertIsNone(by_seq["seq-a"]["cell"]["rate"])
+        self.assertFalse(by_seq["seq-b"]["agree"])
+        # seq-a's disputed replies are inside the current period, so the current headline reply rate is left out too.
+        self.assertIsNone(res["current"]["reply_rate"]["rate"])
+        self.assertIn("seq-a", res["current"]["reply_rate"]["label"])
+        self.assertNotIn("seq-b", res["current"]["reply_rate"]["label"])
+        self.assertNotEqual(res["prior"]["reply_rate"]["label"].split(":")[0], "left out")
+        self.assertIn("## Reported counts", self.report())
+
+    def test_a_count_that_is_not_a_finite_number_is_not_compared(self):
+        # Check round 1, finding 1: "inf" and "nan" read as numbers but are not whole counts.
+        self.setup_log()
+        for text in ("inf", "nan"):
+            with self.subTest(count=text):
+                self.reported([{"sequence": "", "metric": "replies", "count": text,
+                                "from": "2026-10-14", "to": "2026-10-20"}])
+                try:
+                    res = self.run_build(7)
+                except Exception as exc:
+                    self.fail("the review stopped on a count of {}: {!r}".format(text, exc))
+                self.assertEqual([r["result"] for r in res["reported"]],
+                                 ["not compared: the count is not a whole number"])
+                self.assertEqual(res["current"]["reply_rate"]["label"], "measured")
+
+
+class Variants(Workspace):
+    """S7, method 15: unused and weak message variants, judged on the same dates only."""
+
+    def test_variants_with_no_sends_this_period_are_listed_as_unused(self):
+        log = Log()
+        prior, cur = "2026-10-08", "2026-10-15"
+        log.add(prior, "u1", "email", "out", "sent", sequence="seq-a", step="1", angle="old")
+        log.add(prior, "u1", "call", "out", "connected", sequence="seq-a", step="2", opener="A")
+        log.add(prior, "u2", "email", "out", "sent", sequence="seq-b", step="1", angle="new")
+        log.add(cur, "u3", "email", "out", "sent", sequence="seq-a", step="1", angle="new")
+        log.add(cur, "u3", "call", "out", "connected", sequence="seq-a", step="3", opener="B")
+        self.write(log, tests=[{"id": "t-open", "kind": "opener", "variable": "opener", "arms": ["B", "C"],
+                                "registered": "2026-10-01", "start": "2026-10-02"}])
+        res = self.run_build(7)
+        v = res.get("variants")
+        self.assertTrue(v, "no variant review in the result")
+        # seq-b ran only last period (listed once, as a sequence); seq-a step 2, angle old and opener A ran only
+        # last period; opener C is an arm of a running test that was never used.
+        self.assertEqual({(u["kind"], u["name"]) for u in v["unused"]},
+                         {("sequence", "seq-b"), ("step", "seq-a step 2"), ("angle", "old"), ("opener", "A"),
+                          ("opener", "C")})
+        self.assertIn("## Variants", self.report())
+
+    def test_weak_needs_a_measured_rate_below_the_periods_own(self):
+        log = Log()
+        cur, prior = "2026-10-14", "2026-10-08"
+        for i in range(20):
+            log.add(cur, "g{}".format(i), "email", "out", "sent", angle="good")
+        for i in range(8):
+            log.add("2026-10-16", "g{}".format(i), "email", "in", "replied")
+        for i in range(20):
+            log.add(cur, "b{}".format(i), "email", "out", "sent", angle="bad")
+        log.add("2026-10-16", "b0", "email", "in", "replied")
+        for i in range(4):
+            log.add(cur, "s{}".format(i), "email", "out", "sent", angle="tiny")
+        # Last period "good" did badly and "bad" did well. Only this period counts.
+        for i in range(20):
+            log.add(prior, "x{}".format(i), "email", "out", "sent", angle="good")
+        for i in range(20):
+            log.add(prior, "y{}".format(i), "email", "out", "sent", angle="bad")
+        for i in range(15):
+            log.add("2026-10-09", "y{}".format(i), "email", "in", "replied")
+        self.write(log)
+        res = self.run_build(7)
+        v = res.get("variants")
+        self.assertTrue(v, "no variant review in the result")
+        # This period: 9 of 44 people replied. good 8 of 20 is above it, bad 1 of 20 is below it with 20 behind it,
+        # tiny 0 of 4 has too few to judge.
+        self.assertEqual([w["name"] for w in v["weak"]], ["bad"])
+        self.assertEqual((v["weak"][0]["cell"]["k"], v["weak"][0]["cell"]["n"]), (1, 20))
+        self.assertEqual((v["weak"][0]["period"]["k"], v["weak"][0]["period"]["n"]), (9, 44))
+
+    def test_email_variants_are_not_judged_when_the_periods_reply_rate_is_left_out(self):
+        # Check round 1, finding 3: a weak email variant is judged against the period's reply rate, so when another
+        # report disputes that rate, no email variant is called weak. Call variants count conversations, not replies.
+        log = Log()
+        cur = "2026-10-14"
+        for i in range(20):
+            log.add(cur, "g{}".format(i), "email", "out", "sent", angle="good")
+        for i in range(8):
+            log.add("2026-10-16", "g{}".format(i), "email", "in", "replied")
+        for i in range(20):
+            log.add(cur, "b{}".format(i), "email", "out", "sent", angle="bad")
+        log.add("2026-10-16", "b0", "email", "in", "replied")
+        for i in range(20):
+            log.add(cur, "k{}".format(i), "call", "out", "interested" if i < 12 else "connected", opener="B")
+        for i in range(20):
+            log.add(cur, "m{}".format(i), "call", "out", "interested" if i < 2 else "connected", opener="A")
+        self.write(log)
+        res = self.run_build(7)
+        # No other report yet: angle bad (1 of 20) is below the period's 9 of 40 replies, and opener A (2 of 20) is
+        # below the period's 14 of 40 conversations per connect.
+        self.assertEqual(sorted(w["name"] for w in res["variants"]["weak"]), ["A", "bad"])
+        write_csv(self.ws / "funnel" / "reported.csv", ["sequence", "metric", "count", "from", "to"],
+                  [{"sequence": "", "metric": "replies", "count": "3", "from": "2026-10-14", "to": "2026-10-20"}])
+        res = self.run_build(7)
+        self.assertIsNone(res["current"]["reply_rate"]["rate"])
+        self.assertEqual([w["name"] for w in res["variants"]["weak"]], ["A"])
+        variants = self.report().split("## Variants", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("Email variants: not judged", variants)
+        self.assertNotIn("replies per person sent |", variants)
+
+
+class Opens(Workspace):
+    """S7, method 14: an email open is not intent, so an opened row is refused with that reason."""
+
+    def test_an_opened_row_is_refused_because_opens_are_not_intent(self):
+        log = Log()
+        log.add("2026-10-15", "p1", "email", "out", "sent", angle="trigger")
+        log.add("2026-10-16", "p1", "email", "in", "opened")
+        self.write(log)
+        res = self.run_build()
+        self.assertEqual([why for _, why in res["excluded"]], ["outcome opened: opens are not intent"])
+        self.assertIn("- Excluded: 1 row(s) with outcome opened: opens are not intent.", self.report())
+
+
+class ConfigChecks(Workspace):
+    """Check round 1, finding 2: the two S7 settings are checked before the review runs."""
+
+    def run_main(self):
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                code = fr.main(["--workspace", str(self.ws), "--today", TODAY.isoformat(), "--period-days", "7",
+                                "--out", str(self.ws / "out")])
+        except Exception as exc:
+            self.fail("crashed instead of a clear error: {!r}".format(exc))
+        return code, err.getvalue()
+
+    def test_settings_of_the_wrong_type_stop_with_a_clear_error(self):
+        log = Log()
+        for i in range(20):
+            log.add("2026-10-14", "c{}".format(i), "email", "out", "sent", angle="trigger")
+        log.add("2026-10-16", "c0", "meeting", "in", "booked", meeting_source="inbound")
+        write_csv(self.ws / "log" / "activity.csv", FULL_COLS, log.rows)
+        write_csv(self.ws / "funnel" / "reported.csv", ["sequence", "metric", "count", "from", "to"],
+                  [{"sequence": "", "metric": "replies", "count": "0", "from": "2026-10-14", "to": "2026-10-20"}])
+        # A lone string would become a set of single letters, so inbound meetings would count as outbound again;
+        # a tolerance that is text, negative, true/false or not a number cannot be compared with a count.
+        cases = [("exposed_meeting_sources", '"inbound"'), ("exposed_meeting_sources", "null"),
+                 ("count_tolerance", '"2"'), ("count_tolerance", "-1"), ("count_tolerance", "true"),
+                 ("count_tolerance", "NaN")]
+        for key, value in cases:
+            with self.subTest(setting=key, value=value):
+                (self.ws / "gtm.json").write_text('{"funnel": {"%s": %s}}' % (key, value))
+                code, err = self.run_main()
+                self.assertEqual(code, 2, err)
+                self.assertIn("funnel." + key, err)
+                self.assertFalse((self.ws / "out").exists(), "no report is written")
+        (self.ws / "gtm.json").write_text('{"funnel": {"exposed_meeting_sources": ["Inbound"], "count_tolerance": 0}}')
+        code, err = self.run_main()
+        self.assertEqual(code, 0, err)
 
 
 class Example(unittest.TestCase):

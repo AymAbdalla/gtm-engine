@@ -88,3 +88,7 @@ Second review (Oct 22) findings fixed: LinkedIn member ids are matched case-sens
 Found by an independent review of the connected demo: a person held by verification still came out cleared for email in the book, because the book's email gate reads `email_status` and verification only wrote its own `verify_*` columns, and only for cleared people. On an email run, `verify_split.py` now carries the result into `email_status` and `email_score`, and writes `book.csv` with everyone for account-book's verified source. Tests: `test_an_email_run_writes_the_verdict_into_email_status`; `VerificationReachesTheBookTests` in `tests/test_gtm_shared.py`.
 
 Second review (Oct 24): the vendor's verdict is now written for every person checked, including people held for their status, tags or notes (the address is judged on its own), with the vendor's score; `book.csv` is written on email runs only. Test: `test_an_email_run_writes_the_verdict_into_email_status`.
+
+## Revision 2026-12-17: example config only
+
+Source: the December 2026 source-methods plan, release step. No behavior change in this skill. Its example `gtm.json` carries the new defaults other skills read (two signal types, the `teaser_offer` angle, the history and referral phrase lists, the `outreach` section, the funnel and sync additions), so every example copy stays the same file. The skill's script was the subject of the plan's data-quality benchmark (`public/gtm-engine/benchmark/`), which changed nothing in the skill.

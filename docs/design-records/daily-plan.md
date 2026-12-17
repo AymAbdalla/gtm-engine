@@ -91,3 +91,31 @@ Second review: an AI-assisted check pass followed on Oct 22 (findings fixed belo
 Found by an independent review of the connected demo: a stock Windows Python has `zoneinfo` but no time-zone data, and `utc_offset` then returned nothing instead of using the built-in table. It now falls back to `FALLBACK_TZ` whenever a zone lookup fails. Test: `NoTimeZoneDatabaseTests`.
 
 Second review (Oct 24): with no `--today` and an unknown zone, the script crashed (`datetime + None`); it now stops with the same clear error as with `--today`. On a Python with no time-zone data, that error says so and suggests `pip install tzdata`. Tests: `NoTimeZoneDatabaseTests`.
+
+## Revision 2026-12-16: S1 shared log vocabulary
+
+Source: the December 2026 source-methods plan, slice S1: methods from my own outbound work (method 5, a closed task is not a touch). Built with build-skill as a bounded revision; mechanics library queries: `shared vocabulary`, `append-only log`, `state from log`, `day close`, `copied module`, `preserve missingness`, `stop outcome`, `pending`, `callback` (no match).
+
+Selected: derive-state-from-append-only-log (the new outcomes are log rows; nothing stores a "touched" flag), glossary-code-crosscheck (one vocabulary, checked against every script that reads it by a test), preserve-missingness (a missing optional column reads as "not recorded", never as invalid). Declined: zero-unaccounted-day-close (the close change belongs to daily-plan in S3), explicit-prune-and-append (no log rewriting), decision-map-with-fog and the other single-word matches (different jobs).
+
+Shared change (all five log skills): a new `scripts/gtm_log.py`, copied byte for byte into crm-sync, daily-plan, funnel-review, outreach-draft and play-build, holds the log columns (14 base plus optional `evidence`, `due_date`, `meeting_source`), the channels, the 21 outcomes (new: `invite_sent`, `invite_accepted`, `held`, `closed_admin`, `callback`, `out_of_office`) and one touch rule: an outbound email, call or LinkedIn row whose outcome is not `held` or `closed_admin`. A blank channel still counts as a touch, so a logging gap never makes someone look untouched. Test: `SharedCopiesTests.test_log_module_is_identical_in_every_skill`; `LogVocabularyTests` runs each log reader on its example plus one row per new value.
+
+This skill: the outcome list comes from `gtm_log.py`, so the six new outcomes are no longer "unknown outcome; ignored". Behavior for them arrives in S3. Test: `LogVocabularyTests.test_daily_plan_knows_every_new_value`. Example expected files unchanged.
+
+## Revision 2026-12-16: S3 states (LinkedIn, callbacks, closed tasks, call topic)
+
+Source: the December 2026 source-methods plan, slice S3: methods from my own outbound work (5 a closed task is not a touch, 7 LinkedIn state, 8 an agreed callback holds the call, 20 a call card carries the first email's topic). Built with build-skill as a bounded revision; mechanics library queries: `day close`, `sequence`, `state from log`, `append-only log`, `pending`, `callback` (no match), `send gate`.
+
+Selected: derive-state-from-append-only-log (LinkedIn state and open callbacks are worked out from log rows each run; nothing stores them), sequence-date-math-with-shift (a held step stays due and gets the usual overdue note; a callback moves a call step to its date), zero-unaccounted-day-close (a held or admin-closed card ends as skipped with its reason, never done), person-and-account-send-gate (a callback card still passes the stop, owner, account-status and call checks). Declined: decision-map-with-fog and the other single-word `pending` matches (different jobs); no library entry covers callbacks, so that rule is an original design recorded here.
+
+Changed:
+
+- A `held` or `closed_admin` row no longer works a step or counts as a recent touch; the step stays due.
+- LinkedIn: from the log (`invite_sent` with no later `invite_accepted` is pending; `invite_accepted` is connected) or the book's optional `linkedin_state`. A step with `linkedin_action: invite` is skipped with "invite pending since <date>" or "already connected on LinkedIn ... send a message, not an invite". A pending invite skips the step and the sequence moves on, rather than waiting, so an invite that is never accepted cannot stall the sequence. Steps without `linkedin_action` are unchanged.
+- Callbacks: the latest `callback` row with a `due_date` holds sequence call steps and extra-touch calls until the date ("Calls held for a callback"); on the date the sequence call step is planned with "callback agreed for <date>", or a callback card is planned first in the day. A later `opt_out`, `not_interested`, `wrong_person`, `left` or `booked` row cancels it, and a later call answers it. A callback with no usable date is a data problem.
+- The close counts a card whose only log rows are `held` or `closed_admin` as skipped with "held, not done" or "closed as admin, not done" and the row's note; a later real touch on the same card still makes it done.
+- A call card for someone already emailed in the sequence shows "opening topic": the first email's date, the subject the template step would fill (labelled as the template's, because the log does not keep the sent subject) and its angle. New plan CSV column `topic`.
+
+Example expected files regenerated. Every diff line: `2026-10-20.csv` gains the `topic` column after `body` (header plus one empty cell on each of the nine rows), and Hollis Brandt's step 2 call row carries "first email on 2026-10-19: template subject 'Brightmill month end', angle trigger" (from log row a007 and the sequence's step 1 subject); `2026-10-20.md` gains that one "opening topic" line on the same card; `2026-10-20-close.md` is unchanged.
+
+Tests: `LinkedInStateTests`, `CallbackTests`, `ClosedTaskTests` and `CallTopicTests` in `tests/test_gtm_daily_plan.py`, each red first on an assertion, then green. Not tested in a fresh session.

@@ -588,6 +588,146 @@ class RunTests(Base):
 
 
 
+LOG17 = LOG + ["evidence", "due_date", "meeting_source"]
+SEQ_LI = {"sequences": [{"id": "li", "version": 1, "variables": {}, "steps": [
+    {"day": 1, "order": 1, "channel": "linkedin", "thread": "new", "linkedin_action": "invite", "body": "Hi {{first_name}}"},
+    {"day": 2, "order": 1, "channel": "linkedin", "thread": "new", "linkedin_action": "message",
+     "body": "{{first_name}}, one question about {{fact}}?"},
+    {"day": 5, "order": 1, "channel": "email", "thread": "new", "subject": "Hi", "body": "Hi {{first_name}}?"}]}]}
+
+
+class LinkedInStateTests(Base):
+    """S3, method 7: no new invite while one is pending; a connection gets a message, not an invite."""
+
+    def setUp(self):
+        super().setUp()
+        (self.ws / "outreach/sequences.json").write_text(json.dumps(SEQ_LI))
+
+    def li(self, rows, **person_kw):
+        e = dict(enroll("ann", "2026-10-20"), sequence="li")
+        write(self.ws / "book/people.csv", PEOPLE + ["linkedin_ok", "linkedin_state"],
+              [dict(person("ann", linkedin_ok="yes"), **person_kw)])
+        write(self.ws / "plays/p1/enroll.csv", ENROLL, [e])
+        write(self.ws / "log/activity.csv", LOG17, rows)
+        return self.plan(date(2026, 10, 20))[1]
+
+    def test_a_pending_invite_holds_a_new_invite_step(self):
+        plan = self.li([act("i1", "2026-10-14T09:00:00-04:00", "ann", channel="linkedin", outcome="invite_sent", seq="")])
+        self.assertEqual([c for c in plan["cards"] if c["person_id"] == "ann"], [])
+        held = [x for x in plan["skipped"] if x["person_id"] == "ann"]
+        self.assertEqual([(x["step"], x["reason"]) for x in held], [(1, "invite pending since 2026-10-14")])
+
+    def test_a_connection_never_gets_an_invite_step(self):
+        plan = self.li([act("i1", "2026-10-10T09:00:00-04:00", "ann", channel="linkedin", outcome="invite_sent", seq=""),
+                        act("i2", "2026-10-12T09:00:00-04:00", "ann", channel="linkedin", direction="in",
+                            outcome="invite_accepted", seq="")])
+        held = [x for x in plan["skipped"] if x["person_id"] == "ann"]
+        self.assertEqual(len(held), 1)
+        self.assertIn("already connected on LinkedIn", held[0]["reason"])
+        self.assertEqual([c for c in plan["cards"] if c["channel"] == "linkedin"], [])
+
+    def test_the_book_can_say_connected(self):
+        plan = self.li([], linkedin_state="connected")
+        reasons = [x["reason"] for x in plan["skipped"] if x["person_id"] == "ann"]
+        self.assertEqual(len(reasons), 1, plan["skipped"])
+        self.assertIn("already connected on LinkedIn", reasons[0])
+
+    def test_an_invite_step_goes_ahead_when_there_is_no_invite_yet(self):
+        plan = self.li([])
+        cards = [c for c in plan["cards"] if c["person_id"] == "ann"]
+        self.assertEqual([(c["channel"], c["step"]) for c in cards], [("linkedin", "1")])
+
+
+class CallbackTests(Base):
+    """S3, method 8: an agreed callback holds the person's calls until its date and plans the call that day."""
+
+    def test_callback_holds_the_sequence_call_until_its_date(self):
+        self.setup([person("bo")], [enroll("bo", "2026-10-19")])
+        write(self.ws / "log/activity.csv", LOG17, [
+            act("1", "2026-10-19T09:00:00-04:00", "bo", "1"),
+            dict(act("2", "2026-10-19T15:00:00-04:00", "bo", channel="call", outcome="callback", seq=""),
+                 due_date="2026-10-22")])
+        for day in (date(2026, 10, 20), date(2026, 10, 21)):
+            _, plan = self.plan(day)
+            self.assertEqual([c for c in plan["cards"] if c["person_id"] == "bo"], [], day)
+        _, plan = self.plan(date(2026, 10, 22))
+        cards = [c for c in plan["cards"] if c["person_id"] == "bo"]
+        self.assertEqual([(c["channel"], c["sequence"], c["step"]) for c in cards], [("call", "s1", "2")])
+        self.assertIn("callback agreed for 2026-10-22", cards[0]["why"])
+
+    def callback_log(self, *extra):
+        write(self.ws / "log/activity.csv", LOG17, [
+            dict(act("c1", "2026-10-19T15:00:00-04:00", "cy", channel="call", outcome="callback", seq="",
+                     notes="call after the board meeting"), due_date="2026-10-21")] + list(extra))
+
+    def test_callback_plans_a_call_that_day_for_someone_outside_a_sequence(self):
+        self.setup([person("cy", notes="x")])
+        self.callback_log()
+        _, plan = self.plan(date(2026, 10, 20))
+        self.assertEqual([c for c in plan["cards"] if c["person_id"] == "cy"], [])
+        _, plan = self.plan(date(2026, 10, 21))
+        cards = [c for c in plan["cards"] if c["person_id"] == "cy"]
+        self.assertEqual([(c["kind"], c["channel"], c["status"]) for c in cards], [("callback", "call", "ready")])
+        self.assertIn("call after the board meeting", cards[0]["prep"])
+
+    def test_a_later_stop_outcome_cancels_the_callback(self):
+        self.setup([person("cy", notes="x")])
+        self.callback_log(act("c2", "2026-10-20T10:00:00-04:00", "cy", direction="in", outcome="opt_out", seq=""))
+        _, plan = self.plan(date(2026, 10, 21))
+        self.assertEqual([c for c in plan["cards"] if c["person_id"] == "cy"], [])
+
+    def test_a_callback_with_no_date_is_a_data_problem(self):
+        self.setup([person("cy", notes="x")])
+        write(self.ws / "log/activity.csv", LOG17, [
+            act("c1", "2026-10-19T15:00:00-04:00", "cy", channel="call", outcome="callback", seq="")])
+        ws, plan = self.plan(date(2026, 10, 21))
+        self.assertTrue(any("c1" in p and "callback with no due_date" in p for p in ws.problems), ws.problems)
+
+
+class ClosedTaskTests(Base):
+    """S3, method 5: a held or admin-closed task is never done."""
+
+    def test_a_held_step_stays_due(self):
+        self.setup([person("bo")], [enroll("bo", "2026-10-19")],
+                   [act("1", "2026-10-19T09:00:00-04:00", "bo", "1", outcome="held", notes="waiting on the intro")])
+        _, plan = self.plan(date(2026, 10, 20))
+        cards = [c for c in plan["cards"] if c["person_id"] == "bo"]
+        self.assertEqual([(c["channel"], c["step"]) for c in cards], [("email", "1")])
+
+    def test_close_counts_held_and_admin_closed_as_skipped_never_done(self):
+        self.setup([person("a"), person("b", aid="A2")], [enroll("a", "2026-10-14"), enroll("b", "2026-10-14", aid="A2")])
+        self.assertEqual(self.cli("--today", "2026-10-14")[0], 0)
+        write(self.ws / "log/activity.csv", LOG, [
+            act("1", "2026-10-14T09:00:00-04:00", "a", "1", outcome="held", notes="waiting on the intro"),
+            act("2", "2026-10-14T09:05:00-04:00", "b", "1", outcome="closed_admin", aid="A2")])
+        self.assertEqual(self.cli("--today", "2026-10-14", "--close")[0], 0)
+        text = (self.ws / "plan/2026-10-14-close.md").read_text()
+        self.assertIn("Done: 0. Skipped with a reason: 2.", text)
+        self.assertIn("held, not done", text)
+        self.assertIn("closed as admin, not done", text)
+
+
+class CallTopicTests(Base):
+    """S3, method 20: a call card for someone already emailed in the sequence opens on that email's topic."""
+
+    def test_call_card_shows_the_first_email_subject_and_angle(self):
+        self.setup([person("bo")], [enroll("bo", "2026-10-19")])
+        write(self.ws / "log/activity.csv", LOG, [
+            dict(act("1", "2026-10-19T09:00:00-04:00", "bo", "1"), angle="trigger")])
+        _, plan = self.plan(date(2026, 10, 20))
+        card = [c for c in plan["cards"] if c["person_id"] == "bo"][0]
+        self.assertEqual((card["channel"], card["step"]), ("call", "2"))
+        self.assertEqual(card.get("topic", ""), "first email on 2026-10-19: template subject 'Hi Acme', angle trigger")
+
+    def test_no_topic_when_nobody_emailed_them_in_the_sequence(self):
+        self.setup([person("bo", call_ok="yes")], [enroll("bo", "2026-10-19")])
+        write(self.ws / "log/activity.csv", LOG, [
+            act("1", "2026-10-19T09:00:00-04:00", "bo", "1", channel="linkedin")])
+        _, plan = self.plan(date(2026, 10, 20))
+        card = [c for c in plan["cards"] if c["person_id"] == "bo"][0]
+        self.assertEqual((card["channel"], card.get("topic", "")), ("call", ""))
+
+
 class NoTimeZoneDatabaseTests(unittest.TestCase):
     """A stock Windows Python has zoneinfo but no time-zone data; the plan must still work (review, Oct 24)."""
 

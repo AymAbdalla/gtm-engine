@@ -51,3 +51,5 @@ Every value is an editable default, not a standard. The script uses these defaul
 | `owner` | Your name as it appears in the account `owner` column. Blank uses `play.owner`, else `you`. Accounts owned by someone else are never planned. |
 
 The plan also reads the shared keys `stop_statuses`, `dnc_tags`, `left_tags`, `channel_block_tags` and `send_gate.min_email_score`.
+
+Callbacks and LinkedIn state need no settings here. They come from the log (`callback` rows with `due_date`, `invite_sent` and `invite_accepted` rows), the book's optional `linkedin_state` column (`connected` or `pending`) and a sequence step's optional `linkedin_action` (`invite` or `message`). See [sequence math](sequence-math.md).

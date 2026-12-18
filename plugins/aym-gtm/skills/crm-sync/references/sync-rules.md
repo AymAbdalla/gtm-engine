@@ -75,13 +75,33 @@ A later outcome for the same person replaces an earlier one. account-book takes 
 - `stopped`: a stop outcome (not_interested, opt_out, wrong_person, left, bounced), or a reply from anyone else at the same account.
 - `active`: next step due `sync.next_step_business_days` business days after the last touch, skipping weekends and holidays.
 
+A `held` or `closed_admin` row moves nothing: the step was never done, so it is neither the last step nor the last touch.
+
 ## The bounce loop
 
-1. A bounce arrives from `bounces.csv` or a `bounced` row in the log.
+1. A bounce arrives from `bounces.csv`, `replies.csv` or a `bounced` row in the log.
 2. The book gets the tag `bounced` and keeps the address. The send gate then drops the person.
 3. The CRM plan marks the address invalid.
 4. On the next run, if the export shows the address as invalid, the bounce is confirmed and leaves the waiting list. Otherwise it is planned again.
 5. Whenever the export shows an address as invalid (`sync.bounce_crm_field` set to `sync.bounce_crm_value`) and the book person lacks the `bounced` tag, `to-book.csv` plans the tag. This holds whether or not the bounce was waiting, so confirming a bounce never drops the tag, and a bounce first recorded in the CRM reaches the book too. The tag is planned once per person per run.
+
+## Replies
+
+`input/crm-export/replies.csv` lists what came back. Each row gets one kind:
+
+- A filled `kind` must be `replied`, `out_of_office`, `bounced` or `opt_out`; anything else goes to review.
+- A blank `kind` is read conservatively from `sync.reply_patterns`: a bounce sender or subject, an out-of-office subject, or opt-out words. Exactly one match decides; two matches go to review. With no match, a subject that starts with a reply prefix (`Re:`) is a human reply. Anything else goes to review as "could not tell what kind of reply this is".
+
+What each kind does:
+
+| Kind | What happens |
+|---|---|
+| `replied` | A `replied` row in `to-log.csv` and a review line "human reply: read it and answer". Once the row is in the log, the account's sequences stop. |
+| `out_of_office` | An `out_of_office` row in `to-log.csv`. No stop, no tag, no CRM change: an away note is not a bounce. |
+| `opt_out` | An `opt_out` row in `to-log.csv`; in the same run the person becomes `do_not_contact` with the opt-out tag, as for any opt-out. |
+| `bounced` | The bounce loop below, unless an out-of-office from the same address arrives within `sync.bounce_ooo_days` (default 7) after it. Then the address may still work: the pair goes to review, and nothing is stopped or marked invalid. An out-of-office that arrives within the window after a bounce that left a mark goes to review too. The line says which marks apply: a bounce still waiting for the CRM (its invalid mark stops being planned), the book's `bounced` tag (or the one `to-book.csv` plans), or the CRM's own invalid mark (correct it there if the address works). A bounce an earlier run already sent to review left no mark, so a later out-of-office says nothing more about it. |
+
+A reply from someone not in the book goes to review. Only replies newer than the last good run's `reply_watermark` in `state.json` count, so a rerun on the same file adds nothing; a stopped run never moves the watermark, so no reply is lost. A bounce in `bounces.csv` gets the same out-of-office check.
 
 ## Write rungs
 

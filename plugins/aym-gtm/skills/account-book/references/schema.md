@@ -55,6 +55,7 @@ Added by `build_book.py`:
 | `send_ok_count` | Buying-group people who pass the send gate. |
 | `readiness` | `ready` (at least `book.ready_min` send-ready buyers), `enrich` (buyers exist but too few pass), `prospect` (no buyers yet). |
 | `lanes_covered`, `lanes_missing` | Persona lanes with and without a contact. |
+| `lanes_touched`, `lanes_untouched` | Of the lanes covered: those where someone has an outbound touch in `log/activity.csv`, and those where nobody has. A touch is an outbound email, call or LinkedIn row that was not held or closed as admin, dated on or before `--today`, for a person the book has at this account. Both blank when there is no log, and `accounts.md` says lanes touched were not checked. |
 | `strategy`, `strategy_reason` | The first strategy rule that matched, with why. |
 | `strategy_override` | Yours. Set it and the strategy sticks. |
 | `pain`, `pain_status` | Your pain line and `hypothesis` or `heard`. |
@@ -66,7 +67,7 @@ Added by `build_book.py`:
 |---|---|
 | `book/fixes.csv` | `person_id, crm_id, field, crm_value, book_value`: book values that differ from `input/crm-snapshot.csv`. These are the changes to make in the CRM. |
 | `book/conflicts.csv` | Matches the script refused to guess, and status changes from a source that the book did not apply. |
-| `book/accounts.md` | One table: strategy, reason, readiness, send-ready count, lanes missing. |
+| `book/accounts.md` | One table (strategy, reason, readiness, send-ready count, lanes missing), then "Touched but not covered": accounts touched in at least one lane with another covered lane untouched, leaving out accounts where outbound is off, with how many log rows were used and skipped. Without a log it says lanes touched were not checked. |
 | `book/top.json`, `book/top-report.md` | The sticky top list and its report (from `rank_accounts.py`). |
 | `book/export.csv`, `book/export-left-out.csv` | Send-ready people at chosen accounts, and everyone left out with the reason. |
 | `book/.built/` | What the script last wrote. It is how the next rebuild tells your edits from source changes. Do not edit it. |

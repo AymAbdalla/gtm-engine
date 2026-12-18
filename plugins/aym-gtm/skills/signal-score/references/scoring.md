@@ -10,6 +10,8 @@ Every number here is a default in `gtm.json` under `signals`. Change them to fit
 | `leader_gap` | 4 | 180 days | the most senior remaining leader, never the person who left | Someone is covering two jobs and looking for help. |
 | `hiring` | 4 | 60 days | the likely manager of the open role | A job post names a problem the team is paying to solve. Most roles are filled within weeks. |
 | `funding` | 4 | 365 days | decision maker | New money, new plans, new budget. |
+| `acquisition` | 4 | 365 days | decision maker | Either side of a deal: new owners, systems and processes get merged. |
+| `vendor_change` | 3 | 180 days | decision maker | A sourced move away from (or to) a vendor in your category opens a review. A row marked `evidence: inferred` is timing only. |
 | `topic_intent` | 3 | 30 days | decision maker | Timing only. Never mention it, and never playable on its own. |
 | `growth` | 2 | 180 days | decision maker | New sites, offices or teams add process strain. |
 | `layoffs` | 0 | 180 days | context only | Context for tone. Never a reason to reach out. |
@@ -20,7 +22,7 @@ A hiring signal for a role your product does not touch is noise. Either leave it
 
 ## Recency
 
-Age is `today - event_date` in days. The recency table is a list of `[max_age_days, factor]`, checked in order:
+Age is `today - event_date` in days, never the day the signal was found. An optional `found_date` column keeps the day you found it, and the trace shows both: an event 200 days old that you found yesterday is 200 days old. A `found_date` before the `event_date` is a data problem and the row is skipped. A row with a blank `event_date` is held as "event date unknown" (skipped, listed under Not used) and is never aged from its found date. The recency table is a list of `[max_age_days, factor]`, checked in order:
 
 ```json
 "recency": [[30, 1.0], [90, 0.7], [100000, 0.4]]
@@ -83,9 +85,13 @@ If any check fails, `playable` is `no` and `why_not` lists every reason. Held ac
 
 Status (hold, live deal) is separate from the quadrant: it only decides `playable`.
 
+## Inferred signals
+
+A row whose optional `evidence` column says `inferred` is a conclusion you drew, not something the source states (for example, a vendor change guessed from a job post that names a different tool). It is timing only, whatever its type: it can never be quoted, never makes an account playable on its own, and its why-now line says "Timing only: an inferred ... not stated by the source". With only timing signals left, `why_not` is "intent only" when they are all timing-only types, else "timing only". Mark a row `confirmed`, or leave `evidence` blank, when the source states the fact.
+
 ## What the why-now line uses
 
-- The best live signal that has a weight above 0 and is not timing-only (default timing-only types: `topic_intent`). Ties go to the newer event, then the lower signal id.
+- The best live signal that has a weight above 0 and is not timing-only (default timing-only types: `topic_intent`; any `inferred` row). Ties go to the newer event, then the lower signal id.
 - If the only live signals are timing-only, the line says to use them as timing only and to find a citable reason first.
 - If nothing live is left, the line says "weak case: nothing dated to point to" and names the strongest signal type to watch for.
 

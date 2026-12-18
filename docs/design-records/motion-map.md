@@ -77,3 +77,7 @@ Changed:
 Checks: `tests/test_gtm_motion_map.py` HonestPickTests; the broken example's expected `map.md` and one assertion now carry the provisional label.
 
 Second review: an AI-assisted check pass followed on Oct 22 (findings fixed below).
+
+## Revision 2026-12-17: example config only
+
+Source: the December 2026 source-methods plan, release step. No behavior change in this skill. Both example `gtm.json` files (the working one and the broken one) carry the new defaults other skills read, so every example copy stays the same file.

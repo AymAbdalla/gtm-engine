@@ -41,6 +41,19 @@ DEFAULT_COPY = {
                       "our clients", "customers see", "we help", "we helped", "most teams we"],
     "fact_words": ["raised", "funding", "round", "acquired", "acquisition", "named", "appointed", "hired",
                    "hire", "promoted", "joined", "ipo", "launched", "expanded"],
+    # An earlier conversation or evaluation is mentioned only when it is on record: a draft with one of these
+    # needs history_source and history_date, or it fails.
+    "history_phrases": ["we spoke", "we talked", "when we met", "since we met", "our call", "our conversation",
+                        "our last conversation", "as we discussed", "as discussed", "you mentioned", "you told me",
+                        "you evaluated", "your evaluation", "you looked at us", "when you looked at", "your trial",
+                        "your demo", "the demo you", "last time we", "reconnect", "reconnecting",
+                        "following up on our"],
+    # A referral or introduction is claimed only with a VERIFIED registry entry named in referral_proof;
+    # without one the draft needs a human. A shared connection or investor is context, never a referral.
+    "referral_phrases": ["referred me", "referred by", "suggested i reach out", "suggested i contact",
+                         "suggested we talk", "suggested we speak", "introduced us", "introduced me", "intro from",
+                         "introduction from", "recommended i", "pointed me to you", "asked me to reach out",
+                         "mutual connection", "our mutual"],
 }
 
 DASH = re.compile("[\u2014\u2013]| -- ")
@@ -270,6 +283,82 @@ def check_truth(body, f, heading, rules, proof_ids, allowed_texts):
     return fails, holds
 
 
+def check_history(text, f, rules, today):
+    """An earlier conversation or evaluation needs a record: history_source and a past history_date."""
+    hit = next((p for p in rules.get("history_phrases", []) if _has_word(text, p)), None)
+    if hit is None:
+        return []
+    src, when = f.get("history_source", "").strip(), f.get("history_date", "").strip()
+    if not src or not when:
+        return [f"mentions an earlier conversation or evaluation ('{hit}') with no history_source and "
+                "history_date: leave it out unless it is on record"]
+    day = parse_date(when) if ISO_DATE.match(when) else None
+    if day is None:
+        return ["needs history_date as YYYY-MM-DD"]
+    if today and day > today:
+        return ["history_date is in the future"]
+    return []
+
+
+def check_referral(text, f, rules, registry):
+    """A referral or introduction needs a VERIFIED registry entry in referral_proof. Returns (fails, holds)."""
+    hit = next((p for p in rules.get("referral_phrases", []) if _has_word(text, p)), None)
+    if hit is None:
+        return [], []
+    rid = f.get("referral_proof", "").strip()
+    if not rid:
+        return [], [f"mentions a referral or introduction ('{hit}') with no referral_proof: a shared "
+                    "connection never proves a referral, so add a VERIFIED proof of it or cut the line"]
+    entry = registry.get(rid)
+    if entry is None:
+        return [f"referral_proof '{rid}' is not in the registry"], []
+    status = str(entry.get("status", "")).upper()
+    if status != "VERIFIED":
+        return [f"referral_proof '{rid}' is {status or 'missing a status'}; only VERIFIED proof can back a referral"], []
+    fails = []
+    if not str(entry.get("source", "")).strip():
+        fails.append(f"referral_proof '{rid}' is VERIFIED but has no source")
+    if parse_date(entry.get("verified_date")) is None:
+        fails.append(f"referral_proof '{rid}' has no verified_date")
+    return fails, []
+
+
+def account_domains(acct):
+    return [d.strip().lower() for d in [acct.get("domain") or ""] + re.split(r"[;,]", acct.get("other_domains") or "")
+            if d.strip()]
+
+
+def check_sender(f, channel, book, accounts):
+    """The draft's account is the person's book account, and an email goes to one of that account's
+    domains (subdomains count). Returns (fails, holds). Needs the book; the domain part needs accounts."""
+    if book is None:
+        return [], []
+    pid = f.get("person_id", "")
+    row = book.get(pid)
+    if row is None:
+        return [], []   # check_book already fails a person who is not in the book
+    fails, holds = [], []
+    book_acct = (row.get("account_id") or "").strip()
+    draft_acct = f.get("account_id", "").strip()
+    if draft_acct and book_acct and draft_acct != book_acct:
+        fails.append(f"draft says account {draft_acct} but the book has {pid} at {book_acct}")
+    if channel != "email" or accounts is None or not book_acct:
+        return fails, holds
+    email = (row.get("email") or "").strip().lower()
+    if "@" not in email:
+        return fails, holds   # no address: the send gate already blocks the email
+    acct = accounts.get(book_acct)
+    if acct is None:
+        return fails + [f"account {book_acct} is not in book/accounts.csv"], holds
+    domains = account_domains(acct)
+    domain = email.rsplit("@", 1)[1]
+    if not domains:
+        holds.append(f"account {book_acct} has no domain in the book: check the address by hand before sending")
+    elif not any(domain == d or domain.endswith("." + d) for d in domains):
+        fails.append(f"the address domain {domain} is not a domain of account {book_acct} ({', '.join(domains)})")
+    return fails, holds
+
+
 def check_book(f, channel, thread, book):
     """When book/people.csv exists, the draft's person must pass that channel's gate."""
     if book is None:
@@ -288,12 +377,12 @@ def check_book(f, channel, thread, book):
     return []
 
 
-def load_book(path):
+def load_book(path, key="person_id"):
     if not path.is_file():
         return None
     import csv
     with path.open(newline="", encoding="utf-8-sig") as fh:
-        return {r.get("person_id", ""): r for r in csv.DictReader(fh)}
+        return {r.get(key, ""): r for r in csv.DictReader(fh)}
 
 
 def check_numbers(body, allowed_texts, where=""):
@@ -339,7 +428,7 @@ def check_registry(registry):
     return fails, warns
 
 
-def lint_draft(d, rules, registry, today, book=None):
+def lint_draft(d, rules, registry, today, book=None, accounts=None):
     f = d["fields"]
     fails, warns = [], []
     channel = f.get("channel", "").lower()
@@ -386,6 +475,8 @@ def lint_draft(d, rules, registry, today, book=None):
     fails += p_fails
     warns += p_warns
     allowed_numbers = proof_texts + [f.get("why_now", ""), f.get("source_date", "")]
+    if f.get("history_source", "").strip():
+        allowed_numbers.append(f.get("history_date", ""))   # a recorded conversation's date may be named
     fails += check_numbers(body, allowed_numbers)
     if subject:
         fails += check_banned(subject, rules, "subject ")
@@ -394,6 +485,12 @@ def lint_draft(d, rules, registry, today, book=None):
                                      allowed_numbers)
     fails += truth_fails
     fails += check_book(f, channel, thread, book)
+    claim_text = VAR.sub("", body + " " + (subject or ""))
+    fails += check_history(claim_text, f, rules, today)
+    ref_fails, ref_holds = check_referral(claim_text, f, rules, registry)
+    sender_fails, sender_holds = check_sender(f, channel, book, accounts)
+    fails += ref_fails + sender_fails
+    holds = holds + ref_holds + sender_holds
     warns += holds
     unfilled = sorted(set(VAR.findall(body + " " + (subject or ""))))
     if unfilled and status != "needs_human":
@@ -559,9 +656,15 @@ def main(argv=None):
             raise SystemExit("no drafts found (each draft starts with '## ')")
         book_path = Path(args.book) if args.book else ws / "book" / "people.csv"
         book = load_book(book_path)
+        accounts = None
         if book is None:
             extra.append(f"no prospect book at {book_path}: the send gate was not checked")
-        draft_results = [lint_draft(d, rules, registry, today, book=book) for d in drafts]
+        else:
+            accounts = load_book(book_path.parent / "accounts.csv", key="account_id")
+            if accounts is None:
+                extra.append(f"no book/accounts.csv next to {book_path}: the sender check (account and email "
+                             "domain) was not run")
+        draft_results = [lint_draft(d, rules, registry, today, book=book, accounts=accounts) for d in drafts]
         extra += batch_warnings(draft_results)
         results += draft_results
 

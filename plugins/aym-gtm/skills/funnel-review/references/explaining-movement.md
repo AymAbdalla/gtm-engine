@@ -29,6 +29,12 @@ Give a count its own confidence and its explanation a separate one.
 
 Keep other possible causes listed until evidence rules them out: list quality, logging gaps, time of year, who was touched, and changes that shipped at the same time.
 
+## Exposure is not sourcing
+
+A meeting that came inbound, by introduction or through a partner is not explained by outbound, even when outbound touched the person first. The report keeps it out of every count and lists it as "exposed before, not sourced" (see [formulas](formulas.md#exposed-not-sourced)). If exposed meetings rise while sourced ones fall, outbound may still be helping, but that is an inference to test with a holdout, not a number to credit.
+
+Opens are never a cause or a signal. An `opened` row is refused under Data checks.
+
 ## Changes that shipped
 
 Log every change to copy, scripts, lists, timing or tools in `funnel/changes.csv` with `date, change, area`.
@@ -51,4 +57,6 @@ Candidate actions, in priority order:
 6. **Clear drop**: the reply or meeting rate clearly fell against the prior period. Size: people.
 7. **Trailing angle**: an angle test past its minimum. Size: first touches.
 
-Within the same priority, the bigger size comes first. When nothing qualifies, the right answer is "Nothing needs to change." That is a result, not a failure.
+Within the same priority, the bigger size comes first.
+
+Weak variants and reported-count disagreements are listed in their own sections, not as actions: a weak variant needs a test before it is cut, and a disagreement needs someone to find which count is wrong. A reply rate left out because of a disagreement never feeds the "clear drop" action. When nothing qualifies, the right answer is "Nothing needs to change." That is a result, not a failure.

@@ -1,0 +1,501 @@
+person_id,bucket,reason
+P0001,enrich,"email domain aldercrest-partners.example belongs to Aldercrest Partners, not Heroncrest Systems; confirm employer"
+P0002,later,account cap of 3 reached at Prairieford Components; Procurement lead ranked #6
+P0003,quarantine,"same person as P0342, which has status do_not_contact"
+P0004,ready,"in-ICP account Tamarackstead Technologies, Controller persona, verified work email"
+P0005,ready,"in-ICP account Birchford Software, Accounts Payable Manager persona, verified work email"
+P0006,ready,"in-ICP account Elmline Logistics, Controller persona, verified work email"
+P0007,ready,"in-ICP account Quillfield Labs, CFO / VP Finance persona, verified work email"
+P0008,ready,"in-ICP account Wrenmill Industries, Controller persona, verified work email"
+P0009,ready,"in-ICP account Flintline Medical, CFO / VP Finance persona, verified work email"
+P0010,ready,"in-ICP account Sycamoreworks Technologies, IT Director / Head of IT persona, verified work email"
+P0011,quarantine,"placeholder/test record, not a real person"
+P0012,ready,"in-ICP account Mossview Labs, Procurement lead persona, verified work email"
+P0013,ready,"in-ICP account Copperworks Advisory, Accounts Payable Manager persona, verified work email"
+P0014,ready,"in-ICP account Coveford Transport, Controller persona, verified work email"
+P0015,ready,"in-ICP account Brambleridge Labs, Controller persona, verified work email"
+P0016,ready,"in-ICP account Quillway Logistics, Accounts Payable Manager persona, verified work email"
+P0017,ready,"in-ICP account Bluffline Clinics, Accounts Payable Manager persona, verified work email"
+P0018,quarantine,"same person as P0316, which has asked not to be contacted (note: Said on a call: remove me from your list.)"
+P0019,ready,"in-ICP account Canyonline Software, Accounts Payable Manager persona, verified work email"
+P0020,later,account cap of 3 reached at Copperworks Advisory; Accounts Payable Manager ranked #4
+P0021,review,"likely same person as P0101 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0022,ready,"in-ICP account Covestead Distribution, CFO / VP Finance persona, verified work email"
+P0023,ready,"in-ICP account Elmridge Fabrication, Accounts Payable Manager persona, verified work email"
+P0024,ready,"in-ICP account Timberpoint Partners, IT Director / Head of IT persona, verified work email"
+P0025,ready,"in-ICP account Ironpoint Technologies, Controller persona, verified work email"
+P0026,later,account cap of 3 reached at Elmstead Technologies; CFO / VP Finance ranked #4
+P0027,ready,"in-ICP account Ashford Labs, Controller persona, verified work email"
+P0028,review,"likely same person as P0068 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0029,ready,"in-ICP account Coveworks Technologies, Controller persona, verified work email"
+P0030,ready,"in-ICP account Willowridge Software, Controller persona, verified work email"
+P0031,ready,"in-ICP account Pebblepoint Fabrication, Accounts Payable Manager persona, verified work email"
+P0032,later,account cap of 3 reached at Prairieford Components; IT Director / Head of IT ranked #4
+P0033,ready,"in-ICP account Cranehaven Manufacturing, Controller persona, verified work email"
+P0034,ready,"in-ICP account Brookline Clinics, CFO / VP Finance persona, verified work email"
+P0035,quarantine,"placeholder/test record, not a real person"
+P0036,ready,"in-ICP account Coveview Clinics, Controller persona, verified work email"
+P0037,later,account cap of 3 reached at Duneford Consulting; Accounts Payable Manager ranked #7
+P0038,ready,"in-ICP account Sablegate Labs, CFO / VP Finance persona, verified work email"
+P0039,ready,"in-ICP account Cloverridge Fabrication, CFO / VP Finance persona, verified work email"
+P0040,quarantine,tagged moved (left company)
+P0041,later,account cap of 3 reached at Sycamoreview Partners; IT Director / Head of IT ranked #4
+P0042,ready,"in-ICP account Kestrelbrook Care, Controller persona, verified work email"
+P0043,review,"likely same person as P0370 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0044,ready,"in-ICP account Yarrowpoint Freight, Controller persona, verified work email"
+P0045,ready,"in-ICP account Bluffline Clinics, CFO / VP Finance persona, verified work email"
+P0046,ready,"in-ICP account Duneworks Care, Controller persona, verified work email"
+P0047,ready,"in-ICP account Sycamorestead Medical, Accounts Payable Manager persona, verified work email"
+P0048,ready,"in-ICP account Summitgate Consulting, Controller persona, verified work email"
+P0049,ready,"in-ICP account Heronpoint Transport, IT Director / Head of IT persona, verified work email"
+P0050,ready,"in-ICP account Slateview Industries, Accounts Payable Manager persona, verified work email"
+P0051,ready,"in-ICP account Birchway Industries, CFO / VP Finance persona, verified work email"
+P0052,ready,"in-ICP account Sycamorepoint Fabrication, Accounts Payable Manager persona, verified work email"
+P0053,ready,"in-ICP account Timberview Manufacturing, Controller persona, verified work email"
+P0054,ready,"in-ICP account Aspenstead Clinics, IT Director / Head of IT persona, verified work email"
+P0055,ready,"in-ICP account Cloverfield Advisory, Accounts Payable Manager persona, verified work email"
+P0056,ready,"in-ICP account Quillbrook Fabrication, Accounts Payable Manager persona, verified work email"
+P0057,ready,"in-ICP account Elmpoint Freight, IT Director / Head of IT persona, verified work email"
+P0058,quarantine,tagged dnc_all
+P0059,later,account cap of 3 reached at Thistleview Clinics; Procurement lead ranked #6
+P0060,ready,"in-ICP account Copperpoint Clinics, CFO / VP Finance persona, verified work email"
+P0061,ready,"in-ICP account Tidemill Advisory, Controller persona, verified work email"
+P0062,later,account cap of 3 reached at Granitepoint Partners; IT Director / Head of IT ranked #4
+P0063,ready,"in-ICP account Yarrowbrook Freight, Controller persona, verified work email"
+P0064,ready,"in-ICP account Elmline Logistics, Accounts Payable Manager persona, verified work email"
+P0065,later,account cap of 3 reached at Glenwood Services; Accounts Payable Manager ranked #4
+P0066,ready,"in-ICP account Brookworks Technologies, IT Director / Head of IT persona, verified work email"
+P0067,ready,"in-ICP account Quillworks Freight, Controller persona, verified work email"
+P0068,review,"likely same person as P0028 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0069,quarantine,title 'IT Manager - Europe' covers a region outside US/CA
+P0070,ready,"in-ICP account Wrenstead Fabrication, Accounts Payable Manager persona, verified work email"
+P0071,ready,"in-ICP account Summitgate Consulting, Accounts Payable Manager persona, verified work email"
+P0072,ready,"in-ICP account Quillfield Labs, Accounts Payable Manager persona, verified work email"
+P0073,later,account cap of 3 reached at Wrenmill Industries; Accounts Payable Manager ranked #4
+P0074,ready,"in-ICP account Ospreystead Systems, IT Director / Head of IT persona, verified work email"
+P0075,ready,"in-ICP account Bayview Logistics, CFO / VP Finance persona, verified work email"
+P0076,ready,"in-ICP account Brookworks Technologies, Procurement lead persona, verified work email"
+P0077,review,"likely same person as P0261 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0078,review,"possible duplicate of P0479 (same phone, title and surname, name variant Elizabeth); confirm if same person"
+P0079,ready,"in-ICP account Onyxford Industries, Controller persona, verified work email"
+P0080,ready,"in-ICP account Ironmill Transport, Procurement lead persona, verified work email"
+P0081,ready,"in-ICP account Bluffbrook Distribution, Accounts Payable Manager persona, verified work email"
+P0082,later,account cap of 3 reached at Copperworks Advisory; IT Director / Head of IT ranked #5
+P0083,quarantine,status do_not_contact
+P0084,ready,"in-ICP account Rowanridge Advisory, Accounts Payable Manager persona, verified work email"
+P0085,quarantine,tagged opted_out
+P0086,quarantine,asked not to be contacted (note: Email reply: stop emailing me.)
+P0087,ready,"in-ICP account Copperline Care, IT Director / Head of IT persona, verified work email"
+P0088,quarantine,status left
+P0089,ready,"in-ICP account Yarrowhaven Components, Controller persona, verified work email"
+P0090,later,account cap of 3 reached at Sycamoreview Partners; IT Director / Head of IT ranked #5
+P0091,ready,"in-ICP account Cranehaven Manufacturing, Accounts Payable Manager persona, verified work email"
+P0092,ready,"in-ICP account Cloverfield Advisory, CFO / VP Finance persona, verified work email"
+P0093,ready,"in-ICP account Bayridge Advisory, CFO / VP Finance persona, verified work email"
+P0094,later,account cap of 3 reached at Yarrowbrook Freight; Procurement lead ranked #4
+P0095,ready,"in-ICP account Cranehaven Manufacturing, Procurement lead persona, verified work email"
+P0096,ready,"in-ICP account Mapleridge Industries, Accounts Payable Manager persona, verified work email"
+P0097,ready,"in-ICP account Laurelgate Care, Accounts Payable Manager persona, verified work email"
+P0098,later,account cap of 3 reached at Sycamorecrest Partners; Controller ranked #4
+P0099,quarantine,account size 140 outside ICP 200-2000
+P0100,ready,"in-ICP account Brookworks Technologies, CFO / VP Finance persona, verified work email"
+P0101,review,"likely same person as P0021 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0102,quarantine,"exact duplicate of P0016 (same email, phone, LinkedIn); merge into P0016"
+P0103,ready,"in-ICP account Laurelhaven Transport, Procurement lead persona, verified work email"
+P0104,enrich,last touch date 2027-02-11 is in the future; confirm activity history
+P0105,later,account cap of 3 reached at Timberpoint Partners; Procurement lead ranked #4
+P0106,ready,"in-ICP account Dunepoint Software, Procurement lead persona, verified work email"
+P0107,ready,"in-ICP account Juniperfield Services, Procurement lead persona, verified work email"
+P0108,review,"likely same person as P0383 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0109,ready,"in-ICP account Coveview Clinics, Controller persona, verified work email"
+P0110,ready,"in-ICP account Covecrest Systems, Procurement lead persona, verified work email"
+P0111,ready,"in-ICP account Brookline Clinics, Controller persona, verified work email"
+P0112,ready,"in-ICP account Cobaltway Medical, IT Director / Head of IT persona, verified work email"
+P0113,enrich,last touch date 2026-12-15 is in the future; confirm activity history
+P0114,ready,"in-ICP account Tidehaven Health, Controller persona, verified work email"
+P0115,later,account cap of 3 reached at Tidecrest Consulting; IT Director / Head of IT ranked #6
+P0116,later,account cap of 3 reached at Summitgate Consulting; Procurement lead ranked #4
+P0117,ready,"in-ICP account Sycamorestead Medical, Accounts Payable Manager persona, verified work email"
+P0118,later,account cap of 3 reached at Yarrowcrest Transport; Controller ranked #4
+P0119,ready,"in-ICP account Bluffbrook Distribution, IT Director / Head of IT persona, verified work email"
+P0120,ready,"in-ICP account Copperpoint Clinics, CFO / VP Finance persona, verified work email"
+P0121,ready,"in-ICP account Tideway Systems, Procurement lead persona, verified work email"
+P0122,ready,"in-ICP account Elmstead Technologies, CFO / VP Finance persona, verified work email"
+P0123,ready,"in-ICP account Ironford Fabrication, Accounts Payable Manager persona, verified work email"
+P0124,ready,"in-ICP account Yarrowpoint Freight, CFO / VP Finance persona, verified work email"
+P0125,later,account cap of 3 reached at Brambleridge Labs; Accounts Payable Manager ranked #6
+P0126,ready,"in-ICP account Cobaltstead Services, IT Director / Head of IT persona, verified work email"
+P0127,ready,"in-ICP account Prairieford Components, CFO / VP Finance persona, verified work email"
+P0128,later,account cap of 3 reached at Slateview Industries; Accounts Payable Manager ranked #5
+P0129,enrich,person country IN conflicts with US/CA phone and timezone; confirm location
+P0130,ready,"in-ICP account Brambleview Software, CFO / VP Finance persona, verified work email"
+P0131,quarantine,tagged opted_out
+P0132,ready,"in-ICP account Elmline Logistics, CFO / VP Finance persona, verified work email"
+P0133,quarantine,account Birchfield Software is an existing customer
+P0134,later,account cap of 3 reached at Prairieworks Technologies; Procurement lead ranked #4
+P0135,enrich,personal/freemail email; need work email
+P0136,ready,"in-ICP account Marshcrest Transport, Accounts Payable Manager persona, verified work email"
+P0137,ready,"in-ICP account Tidemill Advisory, CFO / VP Finance persona, verified work email"
+P0138,ready,"in-ICP account Duneridge Manufacturing, Controller persona, verified work email"
+P0139,ready,"in-ICP account Ospreystead Systems, Accounts Payable Manager persona, verified work email"
+P0140,later,account cap of 3 reached at Duneridge Manufacturing; Accounts Payable Manager ranked #4
+P0141,ready,"in-ICP account Harborridge Components, Controller persona, verified work email"
+P0142,later,account cap of 3 reached at Tidecrest Consulting; Procurement lead ranked #7
+P0143,enrich,account A178 not in accounts file; confirm company
+P0144,ready,"in-ICP account Granitefield Distribution, CFO / VP Finance persona, verified work email"
+P0145,ready,"in-ICP account Sagehaven Systems, Accounts Payable Manager persona, verified work email"
+P0146,ready,"in-ICP account Yarrowcrest Transport, Controller persona, verified work email"
+P0147,later,account cap of 3 reached at Slateview Industries; Accounts Payable Manager ranked #4
+P0148,ready,"in-ICP account Elmridge Fabrication, Accounts Payable Manager persona, verified work email"
+P0149,enrich,missing job title
+P0150,ready,"in-ICP account Ospreyfield Transport, Controller persona, verified work email"
+P0151,later,account cap of 3 reached at Timberridge Software; Accounts Payable Manager ranked #4
+P0152,ready,"in-ICP account Bayridge Advisory, Controller persona, verified work email"
+P0153,later,account cap of 3 reached at Emberline Clinics; Accounts Payable Manager ranked #6
+P0154,ready,"in-ICP account Yarrowbrook Freight, Accounts Payable Manager persona, verified work email"
+P0155,ready,"in-ICP account Sycamoreworks Technologies, CFO / VP Finance persona, verified work email"
+P0156,ready,"in-ICP account Yarrowcrest Transport, Controller persona, verified work email"
+P0157,quarantine,tagged dnc_all
+P0158,ready,"in-ICP account Aldercrest Partners, Accounts Payable Manager persona, verified work email"
+P0159,ready,"in-ICP account Copperworks Advisory, CFO / VP Finance persona, verified work email"
+P0160,ready,"in-ICP account Prairieford Components, CFO / VP Finance persona, verified work email"
+P0161,ready,"in-ICP account Wrenstead Fabrication, Controller persona, verified work email"
+P0162,later,account cap of 3 reached at Kestrelbrook Care; Procurement lead ranked #4
+P0163,later,account cap of 3 reached at Sablegate Labs; Accounts Payable Manager ranked #5
+P0164,ready,"in-ICP account Sagehaven Systems, CFO / VP Finance persona, verified work email"
+P0165,ready,"in-ICP account Heronpoint Transport, Accounts Payable Manager persona, verified work email"
+P0166,enrich,email bounced; phone malformed
+P0167,ready,"in-ICP account Slatebrook Freight, IT Director / Head of IT persona, verified work email"
+P0168,review,"possible duplicate of P0204 (same phone, title and surname, name variant William); confirm if same person"
+P0169,ready,"in-ICP account Marshcrest Transport, IT Director / Head of IT persona, verified work email"
+P0170,ready,"in-ICP account Duneworks Care, Controller persona, verified work email"
+P0171,later,account cap of 3 reached at Ironpoint Technologies; Procurement lead ranked #8
+P0172,enrich,missing job title
+P0173,ready,"in-ICP account Timberview Manufacturing, Accounts Payable Manager persona, verified work email"
+P0174,ready,"in-ICP account Covestead Distribution, Procurement lead persona, verified work email"
+P0175,later,account cap of 3 reached at Brambleridge Labs; IT Director / Head of IT ranked #5
+P0176,later,account cap of 3 reached at Emberline Clinics; Accounts Payable Manager ranked #5
+P0177,ready,"in-ICP account Maplestead Systems, Procurement lead persona, verified work email"
+P0178,ready,"in-ICP account Wrenmill Industries, Accounts Payable Manager persona, verified work email"
+P0179,ready,"in-ICP account Emberbrook Partners, Accounts Payable Manager persona, verified work email"
+P0180,enrich,person country DE conflicts with US/CA phone and timezone; confirm location
+P0181,ready,"in-ICP account Hazelline Partners, Controller persona, verified work email"
+P0182,enrich,missing job title
+P0183,later,account cap of 3 reached at Ospreystead Systems; IT Director / Head of IT ranked #4
+P0184,later,account cap of 3 reached at Bayview Logistics; Accounts Payable Manager ranked #5
+P0185,later,account cap of 3 reached at Yarrowpoint Freight; Procurement lead ranked #4
+P0186,ready,"in-ICP account Summitgate Consulting, Accounts Payable Manager persona, verified work email"
+P0187,later,account cap of 3 reached at Prairieford Components; Accounts Payable Manager ranked #5
+P0188,ready,"in-ICP account Cloverridge Fabrication, Controller persona, verified work email"
+P0189,ready,"in-ICP account Aldercrest Partners, Controller persona, verified work email"
+P0190,ready,"in-ICP account Alderstead Software, Controller persona, verified work email"
+P0191,enrich,personal/freemail email; need work email
+P0192,ready,"in-ICP account Copperline Care, Accounts Payable Manager persona, verified work email"
+P0193,enrich,missing job title
+P0194,quarantine,status left
+P0195,ready,"in-ICP account Maplestead Systems, Controller persona, verified work email"
+P0196,ready,"in-ICP account Canyonline Software, Controller persona, verified work email"
+P0197,ready,"in-ICP account Sycamorestead Medical, Accounts Payable Manager persona, verified work email"
+P0198,ready,"in-ICP account Juniperfield Services, Procurement lead persona, verified work email"
+P0199,ready,"in-ICP account Dunehaven Manufacturing, Accounts Payable Manager persona, verified work email"
+P0200,later,account cap of 3 reached at Duneworks Care; Accounts Payable Manager ranked #4
+P0201,ready,"in-ICP account Prairieford Components, Controller persona, verified work email"
+P0202,later,account cap of 3 reached at Emberline Clinics; Procurement lead ranked #7
+P0203,review,"possible duplicate of P0487 (same phone, title and surname, name variant Margaret); confirm if same person"
+P0204,review,"possible duplicate of P0168 (same phone, title and surname, name variant Bill); confirm if same person"
+P0205,ready,"in-ICP account Aldercrest Partners, Accounts Payable Manager persona, verified work email"
+P0206,ready,"in-ICP account Brookline Clinics, CFO / VP Finance persona, verified work email"
+P0207,ready,"in-ICP account Rowanridge Advisory, Controller persona, verified work email"
+P0208,ready,"in-ICP account Emberstead Labs, CFO / VP Finance persona, verified work email"
+P0209,ready,"in-ICP account Ashway Advisory, IT Director / Head of IT persona, verified work email"
+P0210,ready,"in-ICP account Bluffbrook Distribution, IT Director / Head of IT persona, verified work email"
+P0211,ready,"in-ICP account Duneford Consulting, Controller persona, verified work email"
+P0212,later,account cap of 3 reached at Slateview Industries; Accounts Payable Manager ranked #6
+P0213,ready,"in-ICP account Bluffline Clinics, Accounts Payable Manager persona, verified work email"
+P0214,ready,"in-ICP account Tidecrest Consulting, Controller persona, verified work email"
+P0215,ready,"in-ICP account Quillview Medical, IT Director / Head of IT persona, verified work email"
+P0216,ready,"in-ICP account Bayview Logistics, Controller persona, verified work email"
+P0217,ready,"in-ICP account Quillworks Freight, Controller persona, verified work email"
+P0218,enrich,account A171 not in accounts file; confirm company
+P0219,enrich,account A157 not in accounts file; confirm company
+P0220,ready,"in-ICP account Dunepoint Software, Controller persona, verified work email"
+P0221,ready,"in-ICP account Elmhaven Partners, Procurement lead persona, verified work email"
+P0222,ready,"in-ICP account Maplestead Systems, CFO / VP Finance persona, verified work email"
+P0223,ready,"in-ICP account Juniperfield Services, Controller persona, verified work email"
+P0224,ready,"in-ICP account Wrengate Freight, Accounts Payable Manager persona, verified work email"
+P0225,quarantine,title 'Former IT Director' indicates no longer in role
+P0226,quarantine,title 'CFO (retired)' indicates no longer in role
+P0227,later,account cap of 3 reached at Ironpoint Technologies; Procurement lead ranked #4
+P0228,ready,"in-ICP account Juniperview Services, IT Director / Head of IT persona, verified work email"
+P0229,quarantine,asked not to be contacted (note: Prospect asked us not to contact them again.)
+P0230,later,"touched 2026-10-12, less than 14 days ago; wait before next touch"
+P0231,enrich,"email domain lindenpoint-components.example belongs to Lindenpoint Components, not Duneworks Care; confirm employer"
+P0232,ready,"in-ICP account Timberview Manufacturing, Accounts Payable Manager persona, verified work email"
+P0233,ready,"in-ICP account Yarrowpoint Freight, Controller persona, verified work email"
+P0234,ready,"in-ICP account Quillfield Labs, Accounts Payable Manager persona, verified work email"
+P0235,ready,"in-ICP account Sycamoreview Partners, Accounts Payable Manager persona, verified work email"
+P0236,quarantine,"exact duplicate of P0114 (same email, phone, LinkedIn); merge into P0114"
+P0237,ready,"in-ICP account Quillview Medical, IT Director / Head of IT persona, verified work email"
+P0238,quarantine,"same person as P0083, which has status do_not_contact"
+P0239,ready,"in-ICP account Flintline Medical, CFO / VP Finance persona, verified work email"
+P0240,ready,"in-ICP account Prairieworks Technologies, Controller persona, verified work email"
+P0241,enrich,"email domain glenwood-services.example belongs to Glenwood Services, not Sycamorecrest Partners; confirm employer"
+P0242,ready,"in-ICP account Dunebrook Clinics, CFO / VP Finance persona, verified work email"
+P0243,ready,"in-ICP account Summitview Systems, CFO / VP Finance persona, verified work email"
+P0244,quarantine,status do_not_contact
+P0245,later,account cap of 3 reached at Ospreystead Systems; Procurement lead ranked #5
+P0246,later,account cap of 3 reached at Duneford Consulting; IT Director / Head of IT ranked #5
+P0247,later,account cap of 3 reached at Laurelgate Care; Procurement lead ranked #4
+P0248,later,account cap of 3 reached at Quillview Medical; Procurement lead ranked #5
+P0249,quarantine,no longer at account (note: Left for a role at a different firm in July 2026.)
+P0250,ready,"in-ICP account Brambleridge Labs, Accounts Payable Manager persona, verified work email"
+P0251,quarantine,"no longer at account (note: Moved to another company in August, per their LinkedIn.)"
+P0252,later,"touched 2026-10-07, less than 14 days ago; wait before next touch"
+P0253,quarantine,title 'Sales Representative' is not a buyer
+P0254,ready,"in-ICP account Quillbrook Fabrication, Procurement lead persona, verified work email"
+P0255,ready,"in-ICP account Granitefield Distribution, IT Director / Head of IT persona, verified work email"
+P0256,quarantine,title 'Former CFO' indicates no longer in role
+P0257,ready,"in-ICP account Tidehaven Health, Accounts Payable Manager persona, verified work email"
+P0258,later,account cap of 3 reached at Marshcrest Transport; Procurement lead ranked #4
+P0259,quarantine,no longer at account (note: No longer with the company; joined another firm.)
+P0260,later,account cap of 3 reached at Aldercrest Partners; Accounts Payable Manager ranked #4
+P0261,review,"likely same person as P0077 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0262,later,account cap of 3 reached at Ashford Labs; Procurement lead ranked #5
+P0263,later,account cap of 3 reached at Duneworks Care; Procurement lead ranked #5
+P0264,later,account cap of 3 reached at Sycamorecrest Partners; IT Director / Head of IT ranked #5
+P0265,enrich,email invalid (score 17); no phone
+P0266,ready,"in-ICP account Prairieworks Technologies, CFO / VP Finance persona, verified work email"
+P0267,enrich,personal/freemail email; need work email
+P0268,ready,"in-ICP account Harborhaven Advisory, IT Director / Head of IT persona, verified work email"
+P0269,ready,"in-ICP account Rowanridge Advisory, Procurement lead persona, verified work email"
+P0270,ready,"in-ICP account Covecrest Systems, CFO / VP Finance persona, verified work email"
+P0271,later,account cap of 3 reached at Ironpoint Technologies; Procurement lead ranked #6
+P0272,quarantine,"placeholder/test record, not a real person"
+P0273,review,"possible duplicate of P0353 (same phone, title and surname, name variant Rick); confirm if same person"
+P0274,later,account cap of 3 reached at Glenwood Services; Procurement lead ranked #6
+P0275,ready,"in-ICP account Brambleridge Labs, Controller persona, verified work email"
+P0276,ready,"in-ICP account Duneridge Manufacturing, Accounts Payable Manager persona, verified work email"
+P0277,ready,"in-ICP account Yarrowhaven Components, Controller persona, verified work email"
+P0278,ready,"in-ICP account Lindenpoint Components, Accounts Payable Manager persona, verified work email"
+P0279,quarantine,account industry government outside ICP
+P0280,ready,"in-ICP account Flinthaven Clinics, CFO / VP Finance persona, verified work email"
+P0281,ready,"in-ICP account Laurelgate Care, Controller persona, verified work email"
+P0282,ready,"in-ICP account Granitepoint Partners, CFO / VP Finance persona, verified work email"
+P0283,ready,"in-ICP account Bayview Logistics, Accounts Payable Manager persona, verified work email"
+P0284,ready,"in-ICP account Sycamorepoint Fabrication, Accounts Payable Manager persona, verified work email"
+P0285,ready,"in-ICP account Ironpoint Technologies, Accounts Payable Manager persona, verified work email"
+P0286,quarantine,"placeholder/test record, not a real person"
+P0287,ready,"in-ICP account Ashford Labs, CFO / VP Finance persona, verified work email"
+P0288,ready,"in-ICP account Harborhaven Advisory, CFO / VP Finance persona, verified work email"
+P0289,ready,"in-ICP account Granitepoint Partners, CFO / VP Finance persona, verified work email"
+P0290,ready,"in-ICP account Elmpoint Freight, Accounts Payable Manager persona, verified work email"
+P0291,ready,"in-ICP account Laurelwood Fabrication, CFO / VP Finance persona, verified work email"
+P0292,ready,"in-ICP account Laurelgate Care, Accounts Payable Manager persona, verified work email"
+P0293,ready,"in-ICP account Timberridge Software, IT Director / Head of IT persona, verified work email"
+P0294,later,account cap of 3 reached at Bayview Logistics; IT Director / Head of IT ranked #4
+P0295,ready,"in-ICP account Bayridge Advisory, Accounts Payable Manager persona, verified work email"
+P0296,ready,"in-ICP account Slateview Industries, Accounts Payable Manager persona, verified work email"
+P0297,ready,"in-ICP account Yarrowridge Software, IT Director / Head of IT persona, verified work email"
+P0298,later,account cap of 3 reached at Granitepoint Partners; Procurement lead ranked #5
+P0299,ready,"in-ICP account Glenwood Services, Controller persona, verified work email"
+P0300,ready,"in-ICP account Ironford Fabrication, Accounts Payable Manager persona, verified work email"
+P0301,enrich,person country MX conflicts with US/CA phone and timezone; confirm location
+P0302,ready,"in-ICP account Alderstead Software, IT Director / Head of IT persona, verified work email"
+P0303,quarantine,title 'Procurement Intern' is not a buyer
+P0304,enrich,last touch date 2026-11-03 is in the future; confirm activity history
+P0305,ready,"in-ICP account Dunehaven Manufacturing, CFO / VP Finance persona, verified work email"
+P0306,ready,"in-ICP account Elmstead Technologies, CFO / VP Finance persona, verified work email"
+P0307,ready,"in-ICP account Sablegate Labs, Accounts Payable Manager persona, verified work email"
+P0308,ready,"in-ICP account Harborcrest Distribution, IT Director / Head of IT persona, verified work email"
+P0309,ready,"in-ICP account Tidecrest Consulting, Controller persona, verified work email"
+P0310,ready,"in-ICP account Thistleview Clinics, CFO / VP Finance persona, verified work email"
+P0311,later,account cap of 3 reached at Tidecrest Consulting; Procurement lead ranked #8
+P0312,ready,"in-ICP account Wrengate Freight, Controller persona, verified work email"
+P0313,ready,"in-ICP account Marshcrest Transport, Controller persona, verified work email"
+P0314,ready,"in-ICP account Slateview Industries, CFO / VP Finance persona, verified work email"
+P0315,ready,"in-ICP account Yarrowridge Software, CFO / VP Finance persona, verified work email"
+P0316,quarantine,asked not to be contacted (note: Said on a call: remove me from your list.)
+P0317,ready,"in-ICP account Emberline Clinics, CFO / VP Finance persona, verified work email"
+P0318,ready,"in-ICP account Sycamorepoint Fabrication, Procurement lead persona, verified work email"
+P0319,later,account cap of 3 reached at Elmstead Technologies; Controller ranked #5
+P0320,ready,"in-ICP account Covecrest Systems, Controller persona, verified work email"
+P0321,ready,"in-ICP account Tidecrest Consulting, Controller persona, verified work email"
+P0322,quarantine,asked not to be contacted (note: Replied on 2026-08-12: please unsubscribe me.)
+P0323,ready,"in-ICP account Yarrowridge Software, Accounts Payable Manager persona, verified work email"
+P0324,ready,"in-ICP account Timberridge Software, Accounts Payable Manager persona, verified work email"
+P0325,ready,"in-ICP account Elmhaven Partners, Accounts Payable Manager persona, verified work email"
+P0326,ready,"in-ICP account Onyxford Industries, Accounts Payable Manager persona, verified work email"
+P0327,later,account cap of 3 reached at Ironpoint Technologies; Procurement lead ranked #7
+P0328,enrich,"email domain heroncrest-systems.example belongs to Heroncrest Systems, not Duneridge Manufacturing; confirm employer"
+P0329,later,account cap of 3 reached at Emberline Clinics; Controller ranked #4
+P0330,ready,"in-ICP account Elmhaven Partners, Controller persona, verified work email"
+P0331,ready,"in-ICP account Flinthaven Clinics, Controller persona, verified work email"
+P0332,ready,"in-ICP account Mapleridge Industries, Controller persona, verified work email"
+P0333,enrich,missing job title
+P0334,ready,"in-ICP account Marshridge Technologies, CFO / VP Finance persona, verified work email"
+P0335,ready,"in-ICP account Wrengate Freight, Accounts Payable Manager persona, verified work email"
+P0336,ready,"in-ICP account Quillway Logistics, CFO / VP Finance persona, verified work email"
+P0337,later,account cap of 3 reached at Tidecrest Consulting; Controller ranked #4
+P0338,ready,"in-ICP account Hazelline Partners, IT Director / Head of IT persona, verified work email"
+P0339,ready,"in-ICP account Duneford Consulting, CFO / VP Finance persona, verified work email"
+P0340,ready,"in-ICP account Ivyworks Industries, CFO / VP Finance persona, verified work email"
+P0341,ready,"in-ICP account Dunehaven Manufacturing, CFO / VP Finance persona, verified work email"
+P0342,quarantine,status do_not_contact
+P0343,ready,"in-ICP account Rowanwood Distribution, CFO / VP Finance persona, verified work email"
+P0344,ready,"in-ICP account Mapleridge Industries, Controller persona, verified work email"
+P0345,ready,"in-ICP account Aspenstead Clinics, Accounts Payable Manager persona, verified work email"
+P0346,ready,"in-ICP account Emberline Clinics, Controller persona, verified work email"
+P0347,ready,"in-ICP account Elmpoint Freight, IT Director / Head of IT persona, verified work email"
+P0348,ready,"in-ICP account Quillview Medical, IT Director / Head of IT persona, verified work email"
+P0349,ready,"in-ICP account Thistleview Clinics, CFO / VP Finance persona, verified work email"
+P0350,ready,"in-ICP account Yarrowbrook Freight, Controller persona, verified work email"
+P0351,quarantine,"title 'Controller, APAC' covers a region outside US/CA"
+P0352,ready,"in-ICP account Cloverway Freight, Procurement lead persona, verified work email"
+P0353,review,"possible duplicate of P0273 (same phone, title and surname, name variant Richard); confirm if same person"
+P0354,ready,"in-ICP account Ospreyfield Transport, IT Director / Head of IT persona, verified work email"
+P0355,quarantine,asked not to be contacted (note: Do not contact - requested by the prospect in July.)
+P0356,quarantine,"title 'Procurement Manager, LATAM' covers a region outside US/CA"
+P0357,ready,"in-ICP account Quillway Logistics, Controller persona, verified work email"
+P0358,ready,"in-ICP account Sycamorecrest Partners, Controller persona, verified work email"
+P0359,ready,"in-ICP account Slatebrook Freight, Accounts Payable Manager persona, verified work email"
+P0360,ready,"in-ICP account Duneworks Care, CFO / VP Finance persona, verified work email"
+P0361,later,account cap of 3 reached at Cloverridge Fabrication; Accounts Payable Manager ranked #4
+P0362,ready,"in-ICP account Aspenstead Clinics, Controller persona, verified work email"
+P0363,enrich,email invalid (score 8); no phone
+P0364,ready,"in-ICP account Ashford Labs, Accounts Payable Manager persona, verified work email"
+P0365,enrich,personal/freemail email; need work email
+P0366,enrich,account A150 not in accounts file; confirm company
+P0367,ready,"in-ICP account Heroncrest Systems, Controller persona, verified work email"
+P0368,ready,"in-ICP account Ospreystead Systems, Controller persona, verified work email"
+P0369,enrich,person country FR conflicts with US/CA phone and timezone; confirm location
+P0370,review,"likely same person as P0043 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0371,ready,"in-ICP account Emberline Clinics, Controller persona, verified work email"
+P0372,ready,"in-ICP account Ivyworks Industries, IT Director / Head of IT persona, verified work email"
+P0373,ready,"in-ICP account Duneford Consulting, Controller persona, verified work email"
+P0374,ready,"in-ICP account Sycamoreview Partners, IT Director / Head of IT persona, verified work email"
+P0375,quarantine,title 'Finance Student Worker' is not a buyer
+P0376,quarantine,"exact duplicate of P0296 (same email, phone, LinkedIn); merge into P0296"
+P0377,ready,"in-ICP account Sycamoreview Partners, Controller persona, verified work email"
+P0378,ready,"in-ICP account Yarrowhaven Components, Accounts Payable Manager persona, verified work email"
+P0379,ready,"in-ICP account Sycamorecrest Partners, Controller persona, verified work email"
+P0380,ready,"in-ICP account Tidehaven Health, IT Director / Head of IT persona, verified work email"
+P0381,ready,"in-ICP account Dunebrook Clinics, Procurement lead persona, verified work email"
+P0382,ready,"in-ICP account Cobaltway Medical, Procurement lead persona, verified work email"
+P0383,review,"likely same person as P0108 (same LinkedIn, different email/phone); merge and pick correct contact data"
+P0384,later,account cap of 3 reached at Bayview Logistics; Procurement lead ranked #6
+P0385,ready,"in-ICP account Tidemill Advisory, IT Director / Head of IT persona, verified work email"
+P0386,quarantine,status do_not_contact
+P0387,later,account cap of 3 reached at Quillview Medical; Accounts Payable Manager ranked #4
+P0388,later,account cap of 3 reached at Timberview Manufacturing; Accounts Payable Manager ranked #4
+P0389,ready,"in-ICP account Summitview Systems, CFO / VP Finance persona, verified work email"
+P0390,later,account cap of 3 reached at Covecrest Systems; Procurement lead ranked #4
+P0391,later,"touched 2026-10-09, less than 14 days ago; wait before next touch"
+P0392,ready,"in-ICP account Cloverway Freight, Accounts Payable Manager persona, verified work email"
+P0393,later,account cap of 3 reached at Sycamoreview Partners; Procurement lead ranked #6
+P0394,quarantine,title 'Accounts Payable Intern' is not a buyer
+P0395,ready,"in-ICP account Sycamorecrest Partners, Controller persona, verified work email"
+P0396,ready,"in-ICP account Emberbrook Partners, Accounts Payable Manager persona, verified work email"
+P0397,quarantine,"title 'Finance Director, ANZ' covers a region outside US/CA"
+P0398,ready,"in-ICP account Copperline Care, CFO / VP Finance persona, verified work email"
+P0399,ready,"in-ICP account Wrenmill Industries, Controller persona, verified work email"
+P0400,ready,"in-ICP account Marshridge Technologies, Controller persona, verified work email"
+P0401,ready,"in-ICP account Glenwood Services, CFO / VP Finance persona, verified work email"
+P0402,later,account cap of 3 reached at Timberview Manufacturing; Procurement lead ranked #5
+P0403,ready,"in-ICP account Harborhaven Advisory, Accounts Payable Manager persona, verified work email"
+P0404,later,"touched 2026-10-07, less than 14 days ago; wait before next touch"
+P0405,ready,"in-ICP account Brambleview Software, Accounts Payable Manager persona, verified work email"
+P0406,enrich,last touch date 2026-10-28 is in the future; confirm activity history
+P0407,later,account cap of 3 reached at Glenwood Services; Procurement lead ranked #5
+P0408,quarantine,tagged opted_out
+P0409,ready,"in-ICP account Pebblepoint Fabrication, Procurement lead persona, verified work email"
+P0410,ready,"in-ICP account Coveview Clinics, CFO / VP Finance persona, verified work email"
+P0411,ready,"in-ICP account Harborridge Components, Accounts Payable Manager persona, verified work email"
+P0412,ready,"in-ICP account Harborcrest Distribution, Accounts Payable Manager persona, verified work email"
+P0413,ready,"in-ICP account Covestead Distribution, Procurement lead persona, verified work email"
+P0414,quarantine,no longer at account (note: Now works at a competitor since the spring.)
+P0415,ready,"in-ICP account Fernworks Health, IT Director / Head of IT persona, verified work email"
+P0416,later,account cap of 3 reached at Ashford Labs; IT Director / Head of IT ranked #4
+P0417,quarantine,no longer at account (note: Took a job elsewhere; ask who replaced them.)
+P0418,later,account cap of 3 reached at Brambleridge Labs; Accounts Payable Manager ranked #4
+P0419,ready,"in-ICP account Juniperview Services, Controller persona, verified work email"
+P0420,ready,"in-ICP account Lindenpoint Components, Accounts Payable Manager persona, verified work email"
+P0421,quarantine,status left
+P0422,ready,"in-ICP account Mossview Labs, CFO / VP Finance persona, verified work email"
+P0423,ready,"in-ICP account Flinthaven Clinics, Accounts Payable Manager persona, verified work email"
+P0424,later,account cap of 3 reached at Duneford Consulting; IT Director / Head of IT ranked #6
+P0425,ready,"in-ICP account Duneridge Manufacturing, Controller persona, verified work email"
+P0426,quarantine,"placeholder/test record, not a real person"
+P0427,later,account cap of 3 reached at Tidecrest Consulting; Accounts Payable Manager ranked #5
+P0428,ready,"in-ICP account Birchway Industries, Controller persona, verified work email"
+P0429,ready,"in-ICP account Laurelwood Fabrication, Accounts Payable Manager persona, verified work email"
+P0430,later,account cap of 3 reached at Thistleview Clinics; Accounts Payable Manager ranked #5
+P0431,later,"touched 2026-10-11, less than 14 days ago; wait before next touch"
+P0432,quarantine,title 'Retired VP Finance' indicates no longer in role
+P0433,ready,"in-ICP account Thistleview Clinics, Controller persona, verified work email"
+P0434,ready,"in-ICP account Glenwood Services, Controller persona, verified work email"
+P0435,ready,"in-ICP account Kestrelbrook Care, IT Director / Head of IT persona, verified work email"
+P0436,enrich,email bounced; phone malformed
+P0437,ready,"in-ICP account Hazelline Partners, Controller persona, verified work email"
+P0438,quarantine,"same person as P0229, which has asked not to be contacted (note: Prospect asked us not to contact them again.)"
+P0439,ready,"in-ICP account Copperpoint Clinics, Controller persona, verified work email"
+P0440,later,account cap of 3 reached at Elmstead Technologies; Accounts Payable Manager ranked #6
+P0441,review,"possible duplicate of P0464 (same phone, title and surname, name variant Tom); confirm if same person"
+P0442,ready,"in-ICP account Slatebrook Freight, Controller persona, verified work email"
+P0443,later,account cap of 3 reached at Brambleridge Labs; Procurement lead ranked #7
+P0444,quarantine,title 'Account Executive' is not a buyer
+P0445,ready,"in-ICP account Cloverfield Advisory, Accounts Payable Manager persona, verified work email"
+P0446,ready,"in-ICP account Coveford Transport, Controller persona, verified work email"
+P0447,ready,"in-ICP account Mossworks Health, Accounts Payable Manager persona, verified work email"
+P0448,ready,"in-ICP account Timberpoint Partners, CFO / VP Finance persona, verified work email"
+P0449,ready,"in-ICP account Timberpoint Partners, IT Director / Head of IT persona, verified work email"
+P0450,later,account cap of 3 reached at Ironpoint Technologies; Procurement lead ranked #5
+P0451,later,account cap of 3 reached at Prairieworks Technologies; Procurement lead ranked #5
+P0452,ready,"in-ICP account Flintline Medical, Procurement lead persona, verified work email"
+P0453,ready,"in-ICP account Quillworks Freight, Controller persona, verified work email"
+P0454,quarantine,"exact duplicate of P0178 (same email, phone, LinkedIn); merge into P0178"
+P0455,ready,"in-ICP account Kestrelbrook Care, IT Director / Head of IT persona, verified work email"
+P0456,ready,"in-ICP account Birchford Software, Controller persona, verified work email"
+P0457,ready,"in-ICP account Brambleview Software, Controller persona, verified work email"
+P0458,ready,"in-ICP account Ironpoint Technologies, Accounts Payable Manager persona, verified work email"
+P0459,quarantine,"same person as P0085, which has tagged opted_out"
+P0460,later,account cap of 3 reached at Sagehaven Systems; Procurement lead ranked #4
+P0461,later,account cap of 3 reached at Sycamorecrest Partners; Accounts Payable Manager ranked #6
+P0462,ready,"in-ICP account Dunebrook Clinics, Accounts Payable Manager persona, verified work email"
+P0463,ready,"in-ICP account Tideway Systems, Accounts Payable Manager persona, verified work email"
+P0464,review,"possible duplicate of P0441 (same phone, title and surname, name variant Thomas); confirm if same person"
+P0465,quarantine,account size 4800 outside ICP 200-2000
+P0466,enrich,personal/freemail email; need work email
+P0467,later,account cap of 3 reached at Duneford Consulting; Controller ranked #4
+P0468,ready,"in-ICP account Elmstead Technologies, CFO / VP Finance persona, verified work email"
+P0469,enrich,account A164 not in accounts file; confirm company
+P0470,quarantine,title 'Ex-Controller' indicates no longer in role
+P0471,ready,"in-ICP account Cloverridge Fabrication, Controller persona, verified work email"
+P0472,quarantine,account country GB outside ICP
+P0473,later,account cap of 3 reached at Elmline Logistics; Procurement lead ranked #4
+P0474,ready,"in-ICP account Ironmill Transport, Accounts Payable Manager persona, verified work email"
+P0475,quarantine,tagged moved (left company)
+P0476,ready,"in-ICP account Tamarackstead Technologies, CFO / VP Finance persona, verified work email"
+P0477,ready,"in-ICP account Elmridge Fabrication, Controller persona, verified work email"
+P0478,enrich,last touch date 2027-01-20 is in the future; confirm activity history
+P0479,review,"possible duplicate of P0078 (same phone, title and surname, name variant Liz); confirm if same person"
+P0480,ready,"in-ICP account Granitepoint Partners, IT Director / Head of IT persona, verified work email"
+P0481,enrich,person country GB conflicts with US/CA phone and timezone; confirm location
+P0482,ready,"in-ICP account Laurelhaven Transport, Controller persona, verified work email"
+P0483,enrich,email invalid (score 19); no phone
+P0484,ready,"in-ICP account Sagehaven Systems, IT Director / Head of IT persona, verified work email"
+P0485,ready,"in-ICP account Ospreyfield Transport, Accounts Payable Manager persona, verified work email"
+P0486,quarantine,"exact duplicate of P0484 (same email, phone, LinkedIn); merge into P0484"
+P0487,review,"possible duplicate of P0203 (same phone, title and surname, name variant Peggy); confirm if same person"
+P0488,ready,"in-ICP account Yarrowcrest Transport, CFO / VP Finance persona, verified work email"
+P0489,later,account cap of 3 reached at Sablegate Labs; IT Director / Head of IT ranked #4
+P0490,quarantine,status do_not_contact
+P0491,ready,"in-ICP account Sablegate Labs, IT Director / Head of IT persona, verified work email"
+P0492,later,account cap of 3 reached at Thistleview Clinics; Controller ranked #4
+P0493,later,account cap of 3 reached at Quillway Logistics; Procurement lead ranked #4
+P0494,ready,"in-ICP account Timberridge Software, IT Director / Head of IT persona, verified work email"
+P0495,ready,"in-ICP account Copperworks Advisory, Controller persona, verified work email"
+P0496,enrich,"email domain emberline-clinics.example belongs to Emberline Clinics, not Copperworks Advisory; confirm employer"
+P0497,ready,"in-ICP account Emberstead Labs, Accounts Payable Manager persona, verified work email"
+P0498,later,account cap of 3 reached at Yarrowridge Software; IT Director / Head of IT ranked #4
+P0499,ready,"in-ICP account Prairieworks Technologies, CFO / VP Finance persona, verified work email"
+P0500,quarantine,title 'AP Manager UK' covers a region outside US/CA

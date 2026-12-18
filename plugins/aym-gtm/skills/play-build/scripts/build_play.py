@@ -26,6 +26,9 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gtm_log  # noqa: E402  (shared log layout and vocabulary, copied in five skills)
+
 DEFAULT_PLAY = {
     "daily_cap": 5,
     "holdout_share": 0,
@@ -40,6 +43,8 @@ DEFAULT_PLAY = {
         "funding": ["decision_maker", "champion"],
         "topic_intent": ["decision_maker", "champion"],
         "growth": ["decision_maker", "champion"],
+        "acquisition": ["decision_maker", "champion"],
+        "vendor_change": ["decision_maker", "champion"],
     },
     "max_quiet_runs": 3,
     "default_sequence_days": 10,
@@ -48,14 +53,31 @@ DEFAULT_PLAY = {
     "conversation_outcomes": ["replied", "interested", "not_now", "booked"],
     "conversation_days": 30,
     "tier_points": {"P1": 3, "P2": 2, "P3": 1},
-    "event": {"invites_per_account": 2, "finish_days_before": 2, "file": "input/events.csv"},
+    "event": {"invites_per_account": 2, "finish_days_before": 2, "file": "input/events.csv",
+              # phase "after": follow up by attendance, one sequence per state (sequences_by_attendance).
+              "phase": "before", "attendance_file": "input/attendance.csv", "sequences_by_attendance": {}},
     "reactivation": {"min_quiet_days": 60, "gap_factor": 1.5, "default_interval_days": 90,
-                     "account_tags": ["lost_deal"], "recent_touch_days": 14},
+                     "account_tags": ["lost_deal"], "recent_touch_days": 14,
+                     # source "past_evaluations": reopen recorded evaluations on their revisit date.
+                     "source": "rhythm", "evaluations_file": "input/past-evaluations.csv"},
     "multithread": {"engaged_outcomes": ["replied", "interested", "not_now", "booked", "connected"],
                     "per_account_cap": 2},
     "override_conversation_words": ["demo", "asked", "requested", "replied", "reply", "meeting",
                                     "call back", "intro"],
+    # Job change: follow someone who engaged with you to their new company, once the move is sourced.
+    "job_change": {"file": "input/moves.csv",
+                   "engaged_outcomes": ["replied", "interested", "not_now", "booked", "connected"],
+                   "champion_tags": ["champion"]},
+    # Relationship: one primary route per account, picked in this order; the others are context only.
+    "relationship": {"file": "input/relationships.csv"},
+    "route_priority": ["past_champion", "partner", "investor", "mutual_connection", "alumni"],
 }
+# Words that claim a referral. A relationship play never writes them into a trigger line. gtm.json
+# `copy.referral_phrases` (outreach-draft's list) replaces these when it is set.
+DEFAULT_REFERRAL_PHRASES = ["referred me", "referred by", "suggested i reach out", "suggested i contact",
+                            "suggested we talk", "suggested we speak", "introduced us", "introduced me", "intro from",
+                            "introduction from", "recommended i", "pointed me to you", "asked me to reach out",
+                            "mutual connection", "our mutual"]
 DEFAULT_STOP = ["hold", "booked", "not_interested", "wrong_person", "left", "do_not_contact", "archived"]
 DEFAULT_DNC = ["opted_out", "dnc_all"]
 DEFAULT_LEFT = ["moved"]
@@ -72,10 +94,13 @@ def account_block(a):
     if a.get("strategy") in BLOCKED_STRATEGIES:
         return f"account strategy {a.get('strategy')}"
     return ""
-TYPES = ("signal", "event", "reactivation", "multithread", "blitz")
-OUTPUTS = ("enroll.csv", "funnel.md", "report.md", "state.json")
+TYPES = ("signal", "event", "reactivation", "multithread", "blitz", "job_change", "relationship")
+OUTPUTS = ("enroll.csv", "funnel.md", "report.md", "state.json", "exceptions.csv")
+ATTENDANCE = ("attended", "registered_absent", "interested")
+EXCEPTION_COLS = ["account_id", "person_id", "date", "outcome", "reason", "revisit_after", "source", "problem"]
 ENROLL_COLS = ["play_id", "person_id", "account_id", "seat", "sequence", "sequence_start",
                "variables", "rank", "approved", "drop_reason"]
+ROUTE_COLS = ["route", "context"]   # relationship plays only
 
 
 # ---------- small helpers ----------
@@ -221,6 +246,7 @@ def load_config(workspace):
         "left_tags": data.get("left_tags", DEFAULT_LEFT),
         "personas": data.get("personas", []),
         "holidays": {d for d in (parse_day(x) for x in data.get("daily", {}).get("holidays", [])) if d},
+        "referral_phrases": (data.get("copy") or {}).get("referral_phrases", DEFAULT_REFERRAL_PHRASES),
     }
     return cfg
 
@@ -252,10 +278,36 @@ def load_play(path, cfg):
     settings = deep_merge(cfg["play"], {k: v for k, v in play.items()
                                         if k in ("daily_cap", "holdout_share", "per_account_cap", "recent_touch_days",
                                                  "owner", "seat_order", "max_quiet_runs",
-                                                 "conversation_days")})
-    for sub in ("event", "reactivation", "multithread"):
+                                                 "conversation_days", "route_priority")})
+    for sub in ("event", "reactivation", "multithread", "job_change", "relationship"):
         if isinstance(play.get(sub), dict):
             settings[sub] = deep_merge(cfg["play"][sub], play[sub])
+    if play["type"] == "event":
+        ev = settings["event"]
+        if ev.get("phase", "before") not in ("before", "after"):
+            raise ValueError("event phase must be before or after")
+        if ev.get("phase") == "after":
+            # An empty dict merged over the default stays empty; any state named must map to a sequence id.
+            mapping = (play.get("event") or {}).get("sequences_by_attendance", ev.get("sequences_by_attendance"))
+            if not isinstance(mapping, dict) or not mapping or not all(isinstance(v, str) and v for v in mapping.values()):
+                raise ValueError("an after-event play needs event.sequences_by_attendance: a sequence id for each "
+                                 "attendance state (attended, registered_absent, interested). Nothing was written.")
+            bad = sorted(k for k in mapping if k not in ATTENDANCE)
+            if bad:
+                raise ValueError("sequences_by_attendance names unknown states: " + ", ".join(bad))
+            shared = sorted({v for v in mapping.values() if list(mapping.values()).count(v) > 1})
+            if shared:
+                raise ValueError("sequences_by_attendance gives the same sequence to more than one state ("
+                                 + ", ".join(shared) + "): attended, registered_absent and interested each get "
+                                 "their own sequence. Nothing was written.")
+            ev["sequences_by_attendance"] = mapping
+    if play["type"] == "reactivation" and settings["reactivation"].get("source", "rhythm") not in ("rhythm",
+                                                                                                    "past_evaluations"):
+        raise ValueError("reactivation source must be rhythm or past_evaluations")
+    listed = [x for x in play.get("accounts", []) if x] if play["type"] == "blitz" else []
+    if play["type"] == "blitz" and len(listed) == 1 and not str(play.get("objective") or "").strip():
+        raise ValueError("a one-account blitz (a sprint) needs an objective in play.json: the meeting or next step "
+                         "you are working toward. Ask the user for it; nothing was written.")
     return play, settings
 
 
@@ -300,21 +352,156 @@ class Funnel:
         self.steps.append((rule, len(dropped), reasons))
 
 
+def is_touch(r):
+    """An outbound email, call or LinkedIn row that was not held or closed as admin (gtm_log)."""
+    return gtm_log.is_touch(r.get("channel"), r.get("direction", "out"), r.get("outcome"))
+
+
 def last_touch(person, activity_by_person):
-    days = [r["_day"] for r in activity_by_person.get(person.get("person_id"), [])
-            if r.get("direction", "out") == "out"]
+    days = [r["_day"] for r in activity_by_person.get(person.get("person_id"), []) if is_touch(r)]
     d = parse_day(person.get("last_touch_date"))
     if d:
         days.append(d)
     return max(days) if days else None
 
 
-def account_scope(play, settings, accounts, people_by_acct, signals, events, activity, today, notes):
+def load_moves(workspace, settings, people, accounts, needs):
+    """Sourced moves by person, and the ids of people whose move has no source. A move the book cannot
+    place (unknown person or account, or the book still has them at another account) goes to Needs you."""
+    js = settings["job_change"]
+    rows = read_csv(Path(workspace) / js["file"])
+    if not rows:
+        needs.append(f"no moves in {js['file']}: nothing to follow yet")
+    by_id = {p["person_id"]: p for p in people}
+    moves, unsourced = {}, set()
+    for m in rows:
+        pid, to = (m.get("person_id") or "").strip(), (m.get("to_account_id") or "").strip()
+        label = f"move {pid or '?'} to {to or '?'}"
+        if not (m.get("source_url") or "").strip() or not parse_day(m.get("source_date")):
+            unsourced.add(pid)
+            needs.append(f"{label} has no source (source_url and source_date): find one before following them. "
+                         "Not proposed.")
+            continue
+        if not (m.get("from_account_id") or "").strip():
+            needs.append(f"{label} has no from_account_id: say which account they left, so their past "
+                         "engagement there can be checked. Not proposed.")
+            continue
+        if to not in accounts:
+            needs.append(f"{label}: account {to or '(blank)'} is not in the book. Add it first.")
+            continue
+        p = by_id.get(pid)
+        if p is None:
+            needs.append(f"{label}: person {pid or '(blank)'} is not in the book.")
+            continue
+        if p.get("account_id") != to:
+            needs.append(f"{label}: the book still has {pid} at {p.get('account_id') or 'no account'}. "
+                         "Rebuild the book with the move first.")
+            continue
+        if pid in moves and parse_day(moves[pid].get("source_date")) > parse_day(m.get("source_date")):
+            continue  # the newest sourced move wins
+        moves[pid] = m
+    return moves, unsourced - set(moves)
+
+
+def load_routes(workspace, settings, accounts, needs):
+    """Sourced relationship routes by account. An unsourced route, or one for an account the book does
+    not have, goes to Needs you."""
+    rows = read_csv(Path(workspace) / settings["relationship"]["file"])
+    if not rows:
+        needs.append(f"no routes in {settings['relationship']['file']}: nothing to work yet")
+    routes = {}
+    for i, r in enumerate(rows):
+        aid, route = (r.get("account_id") or "").strip(), norm(r.get("route"))
+        if not (r.get("source") or "").strip():
+            needs.append(f"route {route or '?'} at {aid or '?'} has no source: a route is only used with one.")
+            continue
+        if aid not in accounts:
+            needs.append(f"route {route or '?'}: account {aid or '(blank)'} is not in the book.")
+            continue
+        routes.setdefault(aid, []).append(dict(r, route=route, _order=i))
+    return routes
+
+
+def load_attendance(workspace, settings, people, notes):
+    """{person_id: attendance} for the play's event. Rows for other events are ignored; a row for someone
+    not in the book, or with an unknown state, is noted."""
+    ev = settings["event"]
+    by_id = {p["person_id"] for p in people}
+    out = {}
+    for r in read_csv(Path(workspace) / ev["attendance_file"]):
+        if (r.get("event_id") or "").strip() != str(ev.get("event_id")):
+            continue
+        pid, state = (r.get("person_id") or "").strip(), norm(r.get("attendance"))
+        if pid not in by_id:
+            notes.append(f"attendance row for {pid or '(blank)'}, who is not in the book: not followed up")
+            continue
+        out[pid] = state
+    return out
+
+
+def load_evaluations(workspace, settings, people, accounts):
+    """The latest clean past evaluation per account, and the rows that cannot be placed. A row is clean
+    when its account is in the book and its person (if any) is in the book at that account. Nothing is
+    matched by name: an unsure row goes to exceptions.csv."""
+    rs = settings["reactivation"]
+    by_id = {p["person_id"]: p for p in people}
+    latest, exceptions = {}, []
+    for r in read_csv(Path(workspace) / rs["evaluations_file"]):
+        aid, pid = (r.get("account_id") or "").strip(), (r.get("person_id") or "").strip()
+        problem = ""
+        if aid not in accounts:
+            problem = f"account {aid or '(blank)'} is not in the book"
+        elif pid and by_id.get(pid, {}).get("account_id") != aid:
+            problem = f"person {pid} is not in the book at {aid}"
+        elif not parse_day(r.get("date")):
+            problem = "date is not YYYY-MM-DD"
+        elif (r.get("revisit_after") or "").strip() and not parse_day(r.get("revisit_after")):
+            problem = "revisit_after is not YYYY-MM-DD"
+        if problem:
+            exceptions.append(dict(r, problem=problem))
+            continue
+        if aid not in latest or parse_day(r.get("date")) >= parse_day(latest[aid].get("date")):
+            latest[aid] = r
+    return latest, exceptions
+
+
+def route_rank(route, priority):
+    order = [norm(x) for x in priority]
+    return (order.index(route) if route in order else len(order), route)
+
+
+def says_referral(text, phrases):
+    low = norm(text)
+    return next((ph for ph in phrases if re.search(r"(?<![a-z])" + re.escape(norm(ph)) + r"(?![a-z])", low)), "")
+
+
+def account_scope(play, settings, accounts, people_by_acct, signals, events, activity, today, notes, extra=None):
     """Return {account_id: (rank_key, info)} for accounts in this play's scope,
     plus {account_id: reason} for accounts out of scope."""
     kind = play["type"]
     scope, out = {}, {}
+    extra = extra or {}
     tier_pts = settings["tier_points"]
+    if kind == "job_change":
+        moved_to = {}
+        for pid, m in extra.get("moves", {}).items():
+            moved_to.setdefault(m["to_account_id"], []).append(m)
+        for aid, a in accounts.items():
+            if aid in moved_to:
+                newest = max(parse_day(m["source_date"]) for m in moved_to[aid])
+                scope[aid] = ((-newest.toordinal(), -tier_pts.get(a.get("tier", ""), 0), aid), {})
+            else:
+                out[aid] = "nobody with a sourced move joined this account"
+    elif kind == "relationship":
+        routes, priority = extra.get("routes", {}), settings["route_priority"]
+        for aid, a in accounts.items():
+            mine = sorted(routes.get(aid, []), key=lambda r: (route_rank(r["route"], priority), r["_order"]))
+            if not mine:
+                out[aid] = "no sourced relationship route"
+                continue
+            context = "; ".join(f"{r['route']}: {(r.get('detail') or '').strip()}" for r in mine[1:])
+            scope[aid] = ((route_rank(mine[0]["route"], priority), -tier_pts.get(a.get("tier", ""), 0), aid),
+                          {"route": mine[0], "context": context})
     if kind == "signal":
         for aid, a in accounts.items():
             s = signals.get(aid)
@@ -332,14 +519,36 @@ def account_scope(play, settings, accounts, people_by_acct, signals, events, act
                 scope[aid] = ((listed.index(aid), aid), {})
             else:
                 out[aid] = "not in the blitz list"
+    elif kind == "event" and "attendance" in extra:
+        came = {p.get("account_id") for ppl in people_by_acct.values() for p in ppl
+                if p.get("person_id") in extra["attendance"]}
+        for aid, a in accounts.items():
+            if aid in came:
+                scope[aid] = ((-tier_pts.get(a.get("tier", ""), 0), aid), {})
+            else:
+                out[aid] = "nobody here has an attendance record for the event"
     elif kind == "event":
         for aid, a in accounts.items():
             scope[aid] = ((-tier_pts.get(a.get("tier", ""), 0), aid), {})
+    elif kind == "reactivation" and "evaluations" in extra:
+        for aid, a in accounts.items():
+            ev = extra["evaluations"].get(aid)
+            if ev is None:
+                out[aid] = "no past evaluation on record"
+                continue
+            revisit = parse_day(ev.get("revisit_after"))
+            if revisit and revisit > today:
+                out[aid] = f"past evaluation: revisit after {revisit.isoformat()}"
+                notes.append(f"{a.get('name') or aid}: held, revisit after {revisit.isoformat()} "
+                             f"(evaluation {ev.get('date')}, {ev.get('outcome') or 'no outcome'})")
+                continue
+            value = to_num(a.get("past_value"), 0)
+            scope[aid] = ((-value, -tier_pts.get(a.get("tier", ""), 0), aid), {"evaluation": ev})
     elif kind == "reactivation":
         rs = settings["reactivation"]
         touches = {}
         for r in activity:
-            if r.get("direction", "out") == "out":
+            if is_touch(r):
                 touches.setdefault(r.get("account_id"), set()).add(r["_day"])
         for aid, ppl in people_by_acct.items():
             for p in ppl:
@@ -433,8 +642,29 @@ def build(workspace, play_path, today):
         event = next((e for e in rows if e.get("event_id") == es.get("event_id")), None)
         if not event:
             raise ValueError(f"event '{es.get('event_id')}' not found in {es.get('file')}")
-        if norm(event.get("status")) == "tentative":
+        if norm(event.get("status")) == "tentative" and settings["event"].get("phase") != "after":
             needs.append(f"event {event['event_id']} is tentative: nothing is proposed until it is confirmed")
+
+    extra, moves, unsourced = {}, {}, set()
+    if play["type"] == "job_change":
+        moves, unsourced = load_moves(workspace, settings, people, accounts, needs)
+        extra["moves"] = moves
+    if play["type"] == "relationship":
+        extra["routes"] = load_routes(workspace, settings, accounts, needs)
+    after_event = play["type"] == "event" and settings["event"].get("phase") == "after"
+    seq_by_state = settings["event"].get("sequences_by_attendance", {}) if after_event else {}
+    if after_event:
+        extra["attendance"] = load_attendance(workspace, settings, people, notes)
+        for sid in sorted(set(seq_by_state.values())):
+            _, more_notes, more_vars = sequence_days(workspace, sid, settings["default_sequence_days"])
+            needs.extend(more_notes)
+            seq_vars = sorted(set(seq_vars) | set(more_vars))
+    exceptions = None
+    if play["type"] == "reactivation" and settings["reactivation"].get("source") == "past_evaluations":
+        extra["evaluations"], exceptions = load_evaluations(workspace, settings, people, accounts)
+        if exceptions:
+            needs.append(f"{len(exceptions)} past evaluation row(s) could not be placed and are in exceptions.csv: "
+                         "fix the account or person there; nothing was guessed.")
 
     channel = play.get("channel", "email")
     gate_label = {"email": "email", "call": "call", "any": "email or call"}[channel]
@@ -450,7 +680,7 @@ def build(workspace, play_path, today):
     holidays = cfg["holidays"]
     start = next_business_day(max(parse_day(play["start"]), today), holidays)
     last_start = parse_day(play.get("end")) if play.get("end") else None
-    if event:
+    if event and not after_event:
         ev_day = parse_day(event.get("date"))
         if not ev_day:
             raise ValueError("event date must be YYYY-MM-DD")
@@ -509,7 +739,7 @@ def build(workspace, play_path, today):
             other_live[r["person_id"]] = other.parent.name
 
     scope, out_of_scope = account_scope(play, settings, accounts, people_by_acct, signals, event,
-                                        activity, today, notes)
+                                        activity, today, notes, extra)
     # A sequence already under way keeps running when its account leaves the play's scope
     # (a signal expires, an account stops being quiet). Only that person stays in.
     running_only = set()
@@ -578,7 +808,10 @@ def build(workspace, play_path, today):
 
     def in_sequence(p):
         pid = p["person_id"]
-        if pid in kept and (not p.get("sequence") or p.get("sequence") == play["sequence"]):
+        # This play's own sequence for the person: the play's, their attendance sequence after an event,
+        # or the one on the row they approved here earlier.
+        own = {play["sequence"], seq_of.get(pid, ""), prev.get(pid, {}).get("sequence", "")} - {""}
+        if pid in kept and (not p.get("sequence") or p.get("sequence") in own):
             return ""  # approved in this play earlier
         if p.get("sequence"):
             suggestions.append((p, p["sequence"]))
@@ -614,6 +847,51 @@ def build(workspace, play_path, today):
             return ""
         return "account: " + out_of_scope.get(aid, "not in the book")
     apply("Account is in this play's scope", in_scope, record=False)
+    # 1d. after an event: only people with an attendance record, and a sequence for their state
+    seq_of = {}
+    if after_event:
+        attendance = extra["attendance"]
+
+        def attended(p):
+            if p["person_id"] in running or p["person_id"] in attendance:
+                return ""
+            return f"no attendance record for {settings['event'].get('event_id')}"
+        apply("Has an attendance record for the event", attended)
+
+        def routed(p):
+            state = attendance.get(p["person_id"], "")
+            if p["person_id"] in running and not state:
+                return ""
+            if state not in ATTENDANCE:
+                return f"unknown attendance {state!r}: use attended, registered_absent or interested"
+            if not seq_by_state.get(state):
+                return f"no sequence for attendance {state} in sequences_by_attendance"
+            seq_of[p["person_id"]] = seq_by_state[state]
+            return ""
+        apply("Their attendance has its own sequence", routed)
+    # 1b. job change: only the person who moved, and only someone who engaged with you before
+    if play["type"] == "job_change":
+        js = settings["job_change"]
+
+        def mover(p):
+            if p["person_id"] in running or p["person_id"] in moves:
+                return ""
+            return "move has no source: see Needs you" if p["person_id"] in unsourced else "not the person who moved here"
+        apply("Is the person who moved here", mover)
+        engaged_outcomes, champion_tags = set(js["engaged_outcomes"]), set(js["champion_tags"])
+
+        def engaged_before(p):
+            pid = p["person_id"]
+            if pid in running:
+                return ""
+            old = (moves[pid].get("from_account_id") or "").strip()
+            if set(split_list(p.get("tags"))) & champion_tags:
+                return ""
+            if any(a.get("outcome") in engaged_outcomes and (a.get("account_id") or "").strip() == old
+                   for a in act_by_person.get(pid, [])):
+                return ""
+            return f"no past engagement at {old or 'the old account'}"
+        apply("Engaged with you at the old account", engaged_before)
     # 2. account strategy
     apply("Account strategy allows outbound", lambda p: account_block(accounts[p["account_id"]]))
     # 3. owner
@@ -635,8 +913,8 @@ def build(workspace, play_path, today):
               f"persona {p.get('persona') or 'none'} is not in this play")
     else:
         apply("Is a buyer (has a persona)", lambda p: "" if p.get("persona") else "no persona: not a buyer")
-    # 7b. event metro
-    if event:
+    # 7b. event metro (invitations only: after the event, attendance decides)
+    if event and not after_event:
         codes = set(split_list(event.get("area_codes")))
 
         def metro(p):
@@ -767,6 +1045,11 @@ def build(workspace, play_path, today):
                                                "plain first touch)")
                 elif play["type"] == "signal" and "signal" in info:
                     seat_of[p["person_id"]] = f"{p.get('role') or 'buyer'} (signal seat: {info['signal'].get('seat')})"
+                elif play["type"] == "job_change" and p["person_id"] in moves:
+                    seat_of[p["person_id"]] = (f"{p.get('role') or 'buyer'} (moved here from "
+                                               f"{moves[p['person_id']].get('from_account_id')})")
+                elif play["type"] == "relationship" and "route" in info:
+                    seat_of[p["person_id"]] = f"{p.get('role') or 'buyer'} (route: {info['route']['route']})"
                 else:
                     seat_of[p["person_id"]] = p.get("role") or "buyer"
             else:
@@ -786,7 +1069,7 @@ def build(workspace, play_path, today):
         funnel.step(f"Not in the holdout ({holdout:.0%} of accounts kept untouched for comparison)", held)
 
     # 11. start dates: approved rows keep theirs, then round-robin by account under the daily cap
-    tentative = event is not None and norm(event.get("status")) == "tentative"
+    tentative = event is not None and norm(event.get("status")) == "tentative" and not after_event
     load, used_acct_day = {}, set()
     plan = {}
     for p in chosen:
@@ -874,9 +1157,41 @@ def build(workspace, play_path, today):
                 variables["trigger_fact"] = fact
                 variables["source_url"] = sig_row.get("source_url", "")
                 variables["source_date"] = sig_row.get("event_date", "")
+        route_cols = {}
+        if play["type"] == "job_change" and pid in moves:
+            m = moves[pid]
+            title = (m.get("new_title") or "").strip()
+            # Written to them, in the second person, after "I saw".
+            variables["trigger_fact"] = f"you joined {a.get('name', '')}" + (f" as {title}" if title else "")
+            variables.update({"new_title": title, "source_url": m.get("source_url", ""),
+                              "source_date": m.get("source_date", ""),
+                              "old_company": accounts.get(m.get("from_account_id", ""), {}).get("name", "")})
+        if play["type"] == "relationship" and "route" in info:
+            r = info["route"]
+            line = trigger_fact(a.get("name", ""), (r.get("detail") or "").strip())
+            claim = says_referral(line, cfg["referral_phrases"])
+            if claim:
+                # A shared connection or investor is context, never a referral: the line is not written.
+                needs.append(f"{p.get('first_name')} {p.get('last_name')} ({pid}): the route note says "
+                             f"\"{(r.get('detail') or '').strip()}\", which reads as a referral (\"{claim}\"). "
+                             "trigger_fact is blank: a match never proves a referral. Write a plain line yourself.")
+                line = ""
+            # The detail is left out too when it reads as a referral, so no template can reuse the words.
+            detail = "" if claim else (r.get("detail") or "").strip()
+            variables.update({"trigger_fact": line, "route": r["route"],
+                              "route_detail": detail, "source_url": r.get("source", "")})
+            route_cols = {"route": r["route"], "context": info.get("context", "")}
         if event:
             variables.update({"event_name": event.get("name", ""), "event_date": event.get("date", ""),
                               "event_city": event.get("city", "")})
+        if after_event:
+            variables["attendance"] = extra["attendance"].get(pid, "")
+        if "evaluation" in info:
+            ev = info["evaluation"]
+            # The recorded reason fills the reopening question; the outcome and date say what happened.
+            variables.update({"reopen_reason": (ev.get("reason") or "").strip(),
+                              "evaluation_outcome": (ev.get("outcome") or "").strip(),
+                              "evaluation_date": (ev.get("date") or "").strip()})
         if play["type"] == "reactivation" and "last_touch" in info:
             variables.update({"last_touch": info.get("last_touch", ""), "quiet_days": str(info.get("quiet_days", ""))})
         live_word = conversation_word(p.get("_added", ""), settings["override_conversation_words"])
@@ -904,6 +1219,14 @@ def build(workspace, play_path, today):
                 variables[k] = v
             elif v != "" and v != last.get(k, ""):
                 variables[k] = v
+        # Someone approved here stays on the sequence they were approved in, even if play.json now names
+        # another one (or their attendance maps elsewhere): a new sequence would start again at step 1.
+        row_seq = seq_of.get(pid, play["sequence"])
+        if pid in kept and (old.get("sequence") or "").strip() and old["sequence"] != row_seq:
+            needs.append(f"{p.get('first_name')} {p.get('last_name')} ({pid}) stays on {old['sequence']}, the "
+                         f"sequence they were approved in; this play now gives new people {row_seq}. To move them, "
+                         "set approved to no, rerun, and approve the new row.")
+            row_seq = old["sequence"]
         approved = ""
         if norm(old.get("approved")) in ("yes", "no") and not (old.get("drop_reason") or "").strip():
             approved = norm(old.get("approved"))
@@ -912,10 +1235,10 @@ def build(workspace, play_path, today):
                          "again: approve the row again if you still want them in")
         rows.append({
             "play_id": play["id"], "person_id": pid, "account_id": p["account_id"],
-            "seat": seat_of.get(pid, ""), "sequence": play["sequence"],
+            "seat": seat_of.get(pid, ""), "sequence": row_seq,
             "sequence_start": plan[pid].isoformat(),
             "variables": json.dumps(variables, sort_keys=True), "rank": str(i),
-            "approved": approved, "drop_reason": "",
+            "approved": approved, "drop_reason": "", **route_cols,
         })
     blanks = {}
     for r in rows:
@@ -967,7 +1290,9 @@ def build(workspace, play_path, today):
             reasons.setdefault((norm(o.get("action")), key), []).append(o["person_id"])
     rule_ideas = [(act, why, ids) for (act, why), ids in sorted(reasons.items()) if len(ids) >= 2]
 
-    write_csv(out_dir / "enroll.csv", rows, ENROLL_COLS)
+    write_csv(out_dir / "enroll.csv", rows, ENROLL_COLS + (ROUTE_COLS if play["type"] == "relationship" else []))
+    if exceptions is not None:
+        write_csv(out_dir / "exceptions.csv", exceptions, EXCEPTION_COLS)
     with state_path.open("w", encoding="utf-8") as fh:
         json.dump(state, fh, indent=2)
         fh.write("\n")
@@ -1037,6 +1362,16 @@ def write_report(path, play, today, ranked, plan, rows, needs, notes, suggestion
     if play["type"] == "reactivation":
         lines += ["", "Reactivation rules: the first touch names the gap and does not pitch. Any reply, "
                   "including an out-of-office, pauses the sequence. A complaint stops it."]
+    if play["type"] == "blitz" and str(play.get("objective") or "").strip():
+        branches = play.get("branches") if isinstance(play.get("branches"), dict) else {}
+        lines += ["", "## Sprint plan", "", f"- Objective: {str(play['objective']).strip()}",
+                  f"- After a reply: {branches.get('reply') or 'not set: add branches.reply to play.json'}",
+                  f"- After silence: {branches.get('silence') or 'not set: add branches.silence to play.json'}",
+                  "- Day plan: write each day's steps and log what actually happened, then choose the next role, "
+                  "answer or brief from it. This is guidance; it is not checked by the script."]
+    if play["type"] == "event" and play.get("event", {}).get("phase") == "after":
+        lines += ["", "After the event: track a meeting the event led to apart from the event reply (log it as "
+                  "`booked`, with `meeting_source`). This is guidance; it is not checked by the script."]
     if rule_ideas:
         lines += ["", "## Rule ideas from your overrides", ""]
         for act, why, ids in rule_ideas:

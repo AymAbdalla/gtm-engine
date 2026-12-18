@@ -542,6 +542,157 @@ class MappingConfirmationTests(Base):
         self.assertNotIn("Mapping unconfirmed", (self.ws / "sync/report.md").read_text())
 
 
+REPLY_COLS = ["crm_id", "email", "timestamp", "from", "subject", "kind"]
+
+
+def reply(ts, subject, frm="a@acme.example", kind="", crm="C1", email="a@acme.example"):
+    return {"crm_id": crm, "email": email, "timestamp": ts, "from": frm, "subject": subject, "kind": kind}
+
+
+class ReplyTriageTests(Base):
+    """S4, method 9: replies, out-of-office notes, bounces and opt-outs are kept apart."""
+
+    def replies(self, rows):
+        write(self.ws / "input/crm-export/replies.csv", REPLY_COLS, rows)
+
+    def append_to_log(self):
+        log = read(self.ws / "log/activity.csv") + self.out("to-log.csv")
+        write(self.ws / "log/activity.csv", list(read(self.ws / "sync/to-log.csv")[0].keys()) if log else LOG, log)
+
+    def test_a_bounce_then_an_out_of_office_goes_to_a_person_and_stops_nothing(self):
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-16T08:00:00-04:00", "Undeliverable: month end", frm="mailer-daemon@acme.example"),
+                      reply("2026-10-17T09:00:00-04:00", "Automatic reply: month end")])
+        self.run_sync()
+        review = [r for r in self.out("review.csv") if r["record_id"] == "a@acme.example"]
+        self.assertTrue(any("bounce then an out-of-office" in r["issue"] for r in review), review)
+        self.assertNotIn("bounced", {r["person_id"]: r for r in self.out("to-book.csv")}.get("a", {}).get("tags", ""))
+        self.assertEqual([r for r in self.out("to-crm.csv") if r["field"] == "email_status"], [])
+        self.assertEqual([r["outcome"] for r in self.out("to-log.csv")], ["out_of_office"])
+
+    def test_a_bounce_with_no_out_of_office_is_a_bounce(self):
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-16T08:00:00-04:00", "Undeliverable: month end", frm="mailer-daemon@acme.example")])
+        self.run_sync()
+        self.assertEqual({r["person_id"]: r for r in self.out("to-book.csv")}.get("a", {}).get("tags"), "bounced")
+        self.assertEqual([r["new_value"] for r in self.out("to-crm.csv") if r["field"] == "email_status"], ["invalid"])
+
+    def test_an_out_of_office_alone_is_no_bounce(self):
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-17T09:00:00-04:00", "Out of office until Monday")])
+        self.run_sync()
+        self.assertEqual(self.out("to-book.csv"), [])
+        self.assertEqual([r for r in self.out("to-crm.csv") if r["field"] == "email_status"], [])
+        rows = self.out("to-log.csv")
+        self.assertEqual([(r["channel"], r["direction"], r["outcome"]) for r in rows], [("email", "in", "out_of_office")])
+
+    def test_an_unsubscribe_reply_becomes_an_opt_out(self):
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-17T09:00:00-04:00", "Re: month end - please unsubscribe me")])
+        self.run_sync()
+        self.assertEqual([r["outcome"] for r in self.out("to-log.csv")], ["opt_out"])
+        book = {r["person_id"]: r for r in self.out("to-book.csv")}["a"]
+        self.assertEqual((book["status"], book["tags"]), ("do_not_contact", "opted_out"))
+
+    def test_a_human_reply_is_logged_and_listed_to_answer_and_an_unclear_one_goes_to_review(self):
+        self.setup([person("a", "C1"), person("b", "C2")], [crm_row("C1", "a"), crm_row("C2", "b")])
+        self.replies([reply("2026-10-17T09:00:00-04:00", "Re: month end"),
+                      reply("2026-10-17T10:00:00-04:00", "Quick question", crm="C2", email="b@acme.example",
+                            frm="b@acme.example")])
+        self.run_sync()
+        self.assertEqual([(r["person_id"], r["outcome"]) for r in self.out("to-log.csv")], [("a", "replied")])
+        issues = {r["record_id"]: r["issue"] for r in self.out("review.csv")}
+        self.assertIn("human reply: read it and answer", issues["a@acme.example"])
+        self.assertIn("could not tell what kind of reply", issues["b@acme.example"])
+
+    def test_rerunning_on_the_same_replies_adds_nothing(self):
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-17T09:00:00-04:00", "Re: month end")])
+        self.run_sync()
+        self.assertEqual(len(self.out("to-log.csv")), 1)
+        self.append_to_log()     # the user appends to-log.csv, so the inputs change
+        self.run_sync()
+        self.assertEqual(self.out("to-log.csv"), [])
+        self.assertEqual([r for r in self.out("review.csv") if "reply" in r["issue"]], [])
+        self.assertEqual([r for r in self.out("to-crm.csv") if r["action"] == "log"], [])   # never sent back to the CRM
+
+    def test_a_stopped_run_keeps_the_reply_watermark(self):
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-15T09:00:00-04:00", "Re: month end")])
+        self.run_sync()
+        mark = json.loads((self.ws / "sync/state.json").read_text()).get("reply_watermark", "")
+        self.assertTrue(mark.startswith("2026-10-15T09:00"), mark)
+        state = json.loads((self.ws / "sync/state.json").read_text())
+        state["datasets"]["people"]["rows"] = 10        # the next export looks far too short: the run stops
+        (self.ws / "sync/state.json").write_text(json.dumps(state))
+        self.replies([reply("2026-10-15T09:00:00-04:00", "Re: month end"), reply("2026-10-17T09:00:00-04:00", "Re: pricing")])
+        self.assertTrue(self.run_sync()["stopped"])
+        self.assertEqual(json.loads((self.ws / "sync/state.json").read_text())["reply_watermark"], mark)
+        state["datasets"]["people"]["rows"] = 1         # a good export again: the newer reply is not lost
+        (self.ws / "sync/state.json").write_text(json.dumps(state))
+        self.run_sync()
+        self.assertEqual([r["notes"] for r in self.out("to-log.csv")], ["Re: pricing"])
+
+    def test_an_out_of_office_after_a_bounce_the_crm_confirmed_still_goes_to_review(self):
+        # Check finding 3 (round 1): the CRM already marks the address invalid, then an away note arrives.
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-14T08:00:00-04:00", "Undeliverable: month end", frm="mailer-daemon@acme.example")])
+        self.run_sync()
+        write(self.ws / "input/crm-export/people.csv", CRM, [crm_row("C1", "a", email_status="invalid")])
+        self.replies([reply("2026-10-14T08:00:00-04:00", "Undeliverable: month end", frm="mailer-daemon@acme.example"),
+                      reply("2026-10-16T09:00:00-04:00", "Automatic reply: month end")])
+        self.run_sync()
+        review = [r for r in self.out("review.csv") if r["record_id"] == "a@acme.example"]
+        self.assertTrue(any("out-of-office after a bounce already marked" in r["issue"] for r in review), review)
+        self.assertTrue(any("The CRM already marks" in r["detail"] for r in review), review)
+
+    def test_a_later_out_of_office_after_a_pair_that_marked_nothing_is_not_flagged_again(self):
+        # Recheck finding 1 (round 2): an earlier run flagged a bounce and an out-of-office together and marked
+        # nothing. Another away note in the window must not claim a bounce was marked.
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        first = [reply("2026-10-14T08:00:00-04:00", "Undeliverable: month end", frm="mailer-daemon@acme.example"),
+                 reply("2026-10-15T09:00:00-04:00", "Automatic reply: month end")]
+        self.replies(first)
+        self.run_sync()
+        self.replies(first + [reply("2026-10-17T09:00:00-04:00", "Automatic reply: pricing")])
+        self.run_sync()
+        self.assertEqual([r for r in self.out("review.csv") if "already marked" in r["issue"]], [])
+
+    def test_an_out_of_office_after_a_waiting_bounce_says_the_mark_is_withdrawn(self):
+        # Recheck finding 1 (round 2): the bounce was marked by an earlier run and is still waiting for the CRM.
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-14T08:00:00-04:00", "Undeliverable: month end", frm="mailer-daemon@acme.example")])
+        self.run_sync()
+        self.replies([reply("2026-10-14T08:00:00-04:00", "Undeliverable: month end", frm="mailer-daemon@acme.example"),
+                      reply("2026-10-16T09:00:00-04:00", "Automatic reply: month end")])
+        self.run_sync()
+        review = [r for r in self.out("review.csv") if "already marked" in r["issue"]]
+        self.assertEqual(len(review), 1, self.out("review.csv"))
+        self.assertIn("The invalid mark is no longer planned", review[0]["detail"])
+        self.assertNotIn("The CRM already marks", review[0]["detail"])
+        self.assertEqual([r for r in self.out("to-crm.csv") if r["field"] == "email_status"], [])
+
+    def test_a_formula_looking_bounce_address_never_reaches_the_crm_plan_as_a_formula(self):
+        # Check finding 4 (round 1): the bounced address is the evidence on the planned invalid mark.
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-16T08:00:00-04:00", "Undeliverable: month end", frm="mailer-daemon@acme.example",
+                            email="=cmd@acme.example")])
+        self.run_sync()
+        rows = [r for r in self.out("to-crm.csv") if r["field"] == "email_status"]
+        self.assertEqual(len(rows), 1, self.out("to-crm.csv"))
+        self.assertEqual(rows[0]["evidence"], "'=cmd@acme.example")
+
+    def test_a_formula_looking_subject_is_neutralized(self):
+        self.setup([person("a", "C1")], [crm_row("C1", "a")])
+        self.replies([reply("2026-10-17T09:00:00-04:00", '=HYPERLINK("https://evil.example","open")', kind="replied"),
+                      reply("2026-10-17T10:00:00-04:00", "@SUM(1+1)")])
+        self.run_sync()
+        cells = [v for name in ("to-log.csv", "review.csv", "to-crm.csv", "to-book.csv")
+                 for r in self.out(name) for v in r.values() if v]
+        self.assertTrue(any(v.startswith("'=HYPERLINK") for v in cells), cells)
+        self.assertEqual([v for v in cells if v[0] in "=+-@"], [])
+
+
 class ExampleTests(unittest.TestCase):
     def test_example_matches_expected(self):
         with tempfile.TemporaryDirectory() as tmp:

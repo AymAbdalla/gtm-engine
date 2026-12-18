@@ -36,7 +36,11 @@ DEFAULT_TYPES = {
     "hiring": {"weight": 4, "expires_days": 60, "seat": "the likely manager of the open role",
                "watch": "a job post for a role your product helps"},
     "funding": {"weight": 4, "expires_days": 365, "seat": "decision maker",
-                "watch": "a funding round or acquisition"},
+                "watch": "a funding round"},
+    "acquisition": {"weight": 4, "expires_days": 365, "seat": "decision maker",
+                    "watch": "an acquisition, on either side"},
+    "vendor_change": {"weight": 3, "expires_days": 180, "seat": "decision maker",
+                      "watch": "a sourced change of vendor in your category"},
     "topic_intent": {"weight": 3, "expires_days": 30, "seat": "decision maker",
                      "watch": "research interest in your topic"},
     "growth": {"weight": 2, "expires_days": 180, "seat": "decision maker",
@@ -51,11 +55,13 @@ ALWAYS_BLOCKED_RELATIONSHIPS = ["parent_decides"]
 TIMING_ONLY_TYPES = ["topic_intent"]
 
 RAW_COLUMNS = ["signal_id", "account_name", "domain", "type", "event_date", "summary",
-               "source_url", "person_name", "person_title"]
+               "source_url", "person_name", "person_title", "found_date", "evidence"]
+# A row whose evidence is "inferred" (worked out, not stated by the source) is timing only, whatever its type.
+INFERRED = "inferred"
 SCORED_COLUMNS = ["account_id", "name", "score", "top_type", "playable", "why_not", "why_now",
                   "source_url", "event_date", "seat", "live_signals", "signals", "check", "quadrant"]
-TRACE_COLUMNS = ["raw_file", "signal_id", "account_name", "domain", "type", "event_date",
-                 "summary", "source_url", "person_name", "person_title", "status", "reason",
+TRACE_COLUMNS = ["raw_file", "signal_id", "account_name", "domain", "type", "event_date", "found_date",
+                 "summary", "source_url", "person_name", "person_title", "evidence", "status", "reason",
                  "account_id", "age_days", "weight", "recency", "value", "check"]
 LEGAL_SUFFIXES = {"inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation", "co",
                   "company", "plc", "gmbh", "lp", "llp", "sa", "ag", "pllc", "pc"}
@@ -243,11 +249,21 @@ def score(workspace, today, accounts_path=None, out_dir=None, config_path=None):
                 normalize_domain(rec["domain"]) or normalize_name(rec["account_name"]),
                 rec["type"], rec["event_date"], rec["source_url"]])
             event = parse_date(rec["event_date"])
+            found = parse_date(rec["found_date"])
             rec["_event"] = event
+            rec["evidence"] = rec["evidence"].lower()
             if rec["type"] not in cfg["types"]:
                 rec.update(status="skipped", reason=f"unknown type {rec['type']!r}")
+            elif not rec["event_date"]:
+                # Held, never aged from the day it was found: an old event found today is still old.
+                rec.update(status="skipped", reason="event date unknown: held until you find when it happened"
+                           + (f" (found {rec['found_date']}; never aged from that)" if rec["found_date"] else ""))
             elif event is None:
                 rec.update(status="skipped", reason="no valid event date; signals must be dated")
+            elif rec["found_date"] and found is None:
+                rec.update(status="skipped", reason="found_date is not YYYY-MM-DD")
+            elif found is not None and found < event:
+                rec.update(status="skipped", reason="found date is before the event date: fix one of them")
             elif event > today:
                 rec.update(status="skipped", reason="event date is after today")
             elif not rec["source_url"]:
@@ -315,8 +331,9 @@ def score(workspace, today, accounts_path=None, out_dir=None, config_path=None):
             best_by_type[s["type"]] = max(best_by_type.get(s["type"], 0), s["value"])
         total = round(sum(best_by_type.values()), 2)
         rank = lambda s: (-s["value"], -parse_date(s["event_date"]).toordinal(), s["signal_id"])
-        citable = sorted((s for s in live if s["weight"] > 0 and s["type"] not in cfg["timing_only"]), key=rank)
-        timing = sorted((s for s in live if s["weight"] > 0 and s["type"] in cfg["timing_only"]), key=rank)
+        is_timing = lambda s: s["type"] in cfg["timing_only"] or s["evidence"] == INFERRED
+        citable = sorted((s for s in live if s["weight"] > 0 and not is_timing(s)), key=rank)
+        timing = sorted((s for s in live if s["weight"] > 0 and is_timing(s)), key=rank)
 
         why_not = []
         status = (acc.get("status") or "").strip().lower()
@@ -335,7 +352,8 @@ def score(workspace, today, accounts_path=None, out_dir=None, config_path=None):
         elif not citable and not timing:
             why_not.append("only context signals (weight 0)")
         elif not citable:
-            why_not.append("intent only: find a citable reason first")
+            intent = all(s["type"] in cfg["timing_only"] for s in timing)
+            why_not.append(("intent only" if intent else "timing only") + ": find a citable reason first")
         playable = not why_not
         quadrant = QUADRANTS[(fit_verdict == "in", bool(citable))]
 
@@ -348,6 +366,12 @@ def score(workspace, today, accounts_path=None, out_dir=None, config_path=None):
         elif lead["type"] in cfg["timing_only"]:
             why_now = (f"Timing only: research interest seen {lead['event_date']}. Use as timing only, "
                        "do not mention it. Find a citable reason before the first touch.")
+            row = {"top_type": lead["type"], "source_url": "", "event_date": lead["event_date"],
+                   "seat": cfg["types"][lead["type"]].get("seat", ""), "check": lead["check"]}
+        elif is_timing(lead):
+            why_now = (f"Timing only: an inferred {lead['type'].replace('_', ' ')} dated {lead['event_date']}, not "
+                       "stated by the source. Use as timing only, do not quote it. Find a citable reason before "
+                       "the first touch.")
             row = {"top_type": lead["type"], "source_url": "", "event_date": lead["event_date"],
                    "seat": cfg["types"][lead["type"]].get("seat", ""), "check": lead["check"]}
         else:

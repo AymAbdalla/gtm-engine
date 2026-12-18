@@ -278,5 +278,78 @@ class Rules(unittest.TestCase):
         self.assertEqual(ss.score(ws, TODAY)["scored"][0]["account_id"], "A1")
 
 
+HEADER_FOUND = HEADER.rstrip("\n") + ",found_date,evidence\n"
+
+
+class SignalDateTests(unittest.TestCase):
+    """S5, method 16: the event date and the date it was found are separate; an old event found today stays old."""
+
+    make_ws = Rules.make_ws
+
+    def ws_with(self, rows):
+        ws = self.make_ws("")
+        (ws / "signals" / "raw" / "2026-10-15" / "s.csv").write_text(HEADER_FOUND + rows)
+        return ws
+
+    def test_an_event_200_days_old_found_yesterday_is_expired(self):
+        # 2026-04-03 is 200 days before 2026-10-20; new_leader expires after 180 days.
+        ws = self.ws_with("F1,,alpha.example,new_leader,2026-04-03,Named a new CFO,https://news.example/f1,Ann Lee,CFO,2026-10-19,\n")
+        t = ss.score(ws, TODAY)["trace"][0]
+        self.assertEqual((t["status"], t["age_days"]), ("expired", 200))
+        self.assertEqual((t["event_date"], t.get("found_date")), ("2026-04-03", "2026-10-19"))   # the trace keeps both
+
+    def test_a_blank_event_date_is_held_and_never_aged_from_the_found_date(self):
+        ws = self.ws_with("F2,,alpha.example,hiring,,Hiring a controller,https://jobs.example/f2,,,2026-10-14,\n")
+        result = ss.score(ws, TODAY)
+        t = result["trace"][0]
+        self.assertEqual(t["status"], "skipped")
+        self.assertIn("event date unknown", t["reason"])
+        self.assertEqual(t["age_days"], "")
+        self.assertEqual(result["scored"], [])
+
+    def test_a_found_date_before_the_event_date_is_a_data_problem(self):
+        ws = self.ws_with("F3,,alpha.example,hiring,2026-10-10,Hiring a controller,https://jobs.example/f3,,,2026-10-01,\n")
+        t = ss.score(ws, TODAY)["trace"][0]
+        self.assertEqual(t["status"], "skipped")
+        self.assertIn("found date is before the event date", t["reason"])
+
+
+class NewSignalTypeTests(unittest.TestCase):
+    """S5, method 17: acquisition and vendor change, each sourced; an inferred vendor change is timing only."""
+
+    make_ws = Rules.make_ws
+
+    def ws_with(self, rows):
+        ws = self.make_ws("")
+        (ws / "signals" / "raw" / "2026-10-15" / "s.csv").write_text(HEADER_FOUND + rows)
+        return ws
+
+    def test_acquisition_and_vendor_change_are_default_types(self):
+        ws = self.ws_with("N1,,alpha.example,acquisition,2026-10-01,Acquired a regional distributor,https://news.example/n1,,,,\n"
+                          "N2,,alpha-two.example,vendor_change,2026-10-05,Announced a move to a new finance system,"
+                          "https://news.example/n2,,,,confirmed\n")
+        trace = ss.score(ws, TODAY)["trace"]
+        self.assertEqual([t["status"] for t in trace], ["live", "live"])
+
+    def test_an_inferred_vendor_change_gives_no_quotable_why_now(self):
+        ws = self.ws_with("N3,,alpha.example,vendor_change,2026-10-05,Seems to have dropped its old finance tool,"
+                          "https://jobs.example/n3,,,,inferred\n")
+        scored = ss.score(ws, TODAY)["scored"]
+        self.assertEqual(len(scored), 1, scored)
+        row = scored[0]
+        self.assertTrue(row["why_now"].startswith("Timing only"), row["why_now"])
+        self.assertNotIn("dropped its old finance tool", row["why_now"])
+        self.assertEqual((row["source_url"], row["playable"]), ("", "no"))
+        self.assertIn("timing only", row["why_not"])
+
+    def test_a_confirmed_vendor_change_is_quotable(self):
+        ws = self.ws_with("N4,,alpha.example,vendor_change,2026-10-05,Announced a move to a new finance system,"
+                          "https://news.example/n4,,,,confirmed\n")
+        scored = ss.score(ws, TODAY)["scored"]
+        self.assertEqual(len(scored), 1, scored)
+        row = scored[0]
+        self.assertEqual(row["why_now"], "Announced a move to a new finance system (source dated 2026-10-05).")
+
+
 if __name__ == "__main__":
     unittest.main()

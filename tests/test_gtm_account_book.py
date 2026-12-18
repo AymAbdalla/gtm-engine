@@ -685,6 +685,86 @@ class FitRankingAndReadinessTests(Base):
         self.assertEqual(self.accounts()["A1"]["readiness"], "ready")
 
 
+LOG_COLS = ["activity_id", "timestamp", "person_id", "account_id", "channel", "direction", "sequence", "step",
+            "play_id", "angle", "opener", "outcome", "notes", "source"]
+
+
+def load_gtm_log():
+    """The shared log module, as funnel-review carries it (byte-identical in the five log skills)."""
+    spec = importlib.util.spec_from_file_location(
+        "gtm_log", ROOT / "plugins/aym-gtm/skills/funnel-review/scripts/gtm_log.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class LaneTouchTests(Base):
+    """S8, method 18: an account touched once is not covered. Lanes touched against lanes covered."""
+
+    def setUp(self):
+        super().setUp()
+        cfg = dict(CFG, personas=CFG["personas"] + [
+            {"id": "proc", "lane": "ops", "role": "influencer", "title_patterns": ["procurement"]}])
+        (self.ws / "gtm.json").write_text(json.dumps(cfg))
+        write(self.ws / "input/people.csv", PEOPLE, [
+            person(person_id="p1", first_name="Ana", last_name="A", account_id="A1", title="CFO"),
+            person(person_id="p2", first_name="Bo", last_name="B", account_id="A1", title="Head of IT"),
+            person(person_id="p3", first_name="Cy", last_name="C", account_id="A1", title="Procurement lead")])
+
+    def log(self, rows):
+        base = {"timestamp": "2026-10-01T10:00:00-04:00", "account_id": "A1", "source": "manual"}
+        write(self.ws / "log/activity.csv", LOG_COLS,
+              [dict(base, activity_id="a{}".format(i), **r) for i, r in enumerate(rows, 1)])
+
+    def test_one_touched_lane_out_of_three_is_flagged(self):
+        self.log([
+            {"person_id": "p1", "channel": "email", "direction": "out", "outcome": "sent"},
+            # None of these touches a lane: a held task, an inbound reply, a call dated after today,
+            # and a call logged against another account than the one the book has the person at.
+            {"person_id": "p2", "channel": "call", "direction": "out", "outcome": "held"},
+            {"person_id": "p3", "channel": "email", "direction": "in", "outcome": "replied"},
+            {"person_id": "p3", "channel": "call", "direction": "out", "outcome": "connected",
+             "timestamp": "2026-10-25T10:00:00-04:00"},
+            {"person_id": "p2", "channel": "call", "direction": "out", "outcome": "connected", "account_id": "A9"}])
+        self.build()                                         # today is 2026-10-20
+        a = self.accounts()["A1"]
+        self.assertEqual(a["lanes_covered"], "finance;tech;ops")
+        self.assertEqual(a.get("lanes_touched"), "finance")
+        self.assertEqual(a.get("lanes_untouched"), "tech;ops")
+        md = (self.ws / "book/accounts.md").read_text()
+        flagged = [line for line in md.splitlines() if line.startswith("- Acme")]
+        self.assertEqual(len(flagged), 1, md)
+        self.assertIn("tech", flagged[0])
+        self.assertIn("ops", flagged[0])
+
+    def test_accounts_where_outbound_is_off_are_never_flagged(self):
+        write(self.ws / "input/accounts.csv", ACCTS, [
+            {"account_id": "A1", "name": "Acme", "domain": "acme.example", "employees": "500", "country": "US",
+             "tier": "P1", "status": "live_deal"}])
+        self.log([{"person_id": "p1", "channel": "email", "direction": "out", "outcome": "sent"}])
+        self.build()
+        a = self.accounts()["A1"]
+        self.assertEqual((a["strategy"], a["lanes_touched"], a["lanes_untouched"]), ("live", "finance", "tech;ops"))
+        md = (self.ws / "book/accounts.md").read_text()
+        self.assertNotIn("- Acme", md)          # the deal owner leads; nobody should work the other lanes
+
+    def test_no_log_leaves_the_columns_blank_and_says_so(self):
+        self.build()
+        a = self.accounts()["A1"]
+        self.assertIn("lanes_touched", a)
+        self.assertEqual((a["lanes_touched"], a["lanes_untouched"]), ("", ""))
+        self.assertIn("No activity log", (self.ws / "book/accounts.md").read_text())
+
+    def test_touch_rule_matches_the_shared_log_module(self):
+        gtm_log = load_gtm_log()
+        for channel in gtm_log.CHANNELS + ["", "fax"]:
+            for direction in gtm_log.DIRECTIONS + [""]:
+                for outcome in gtm_log.OUTCOMES + ["opened", ""]:
+                    with self.subTest(channel=channel, direction=direction, outcome=outcome):
+                        self.assertEqual(book.is_touch(channel, direction, outcome),
+                                         gtm_log.is_touch(channel, direction, outcome))
+
+
 class ExampleTests(unittest.TestCase):
     def test_example_rebuild_matches_its_readme(self):
         with tempfile.TemporaryDirectory() as tmp:

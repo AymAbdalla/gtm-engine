@@ -1,5 +1,6 @@
 """Rules of the aym-gtm outreach-draft copy checker, tested on made-up drafts."""
 import contextlib
+import csv
 import importlib.util
 import io
 import json
@@ -330,6 +331,131 @@ class TruthChecks(unittest.TestCase):
         self.assertIn("tag opted_out", out.getvalue())
 
 
+HISTORY_BODY = ("Hi Dana, when we spoke last spring you said month end was slow. Brightmill posted an opening for "
+                "an AP lead on October 20, and that often slows the close before it speeds up. Is close speed on "
+                "your list this quarter?")
+REFERRAL_BODY = ("Hi Dana, Jordan Lee suggested I reach out about month end at Brightmill. You posted an opening "
+                 "for an AP lead on October 20, and that often slows the close before it speeds up. Is close "
+                 "speed on your list this quarter?")
+
+
+class HistoryClaims(unittest.TestCase):
+    """S2, method 1: an earlier conversation or evaluation is mentioned only when it is on record."""
+
+    def test_history_phrase_without_a_record_fails(self):
+        r = run(draft(body=HISTORY_BODY, proof=""))
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertTrue(any("earlier conversation" in f and "'we spoke'" in f for f in r["fails"]), r["fails"])
+
+    def test_history_phrase_with_a_dated_record_passes(self):
+        r = run(draft(body=HISTORY_BODY, proof="", history_source="crm call note 2026-04-03",
+                      history_date="2026-04-03"))
+        self.assertEqual(r["verdict"], "PASS", r["fails"])
+
+    def test_history_record_needs_a_real_past_date(self):
+        future = run(draft(body=HISTORY_BODY, proof="", history_source="crm call note", history_date="2026-12-01"))
+        self.assertTrue(any("history_date is in the future" in f for f in future["fails"]), future["fails"])
+        loose = run(draft(body=HISTORY_BODY, proof="", history_source="crm call note", history_date="last spring"))
+        self.assertTrue(any("history_date as YYYY-MM-DD" in f for f in loose["fails"]), loose["fails"])
+
+    def test_a_message_with_no_history_needs_no_record(self):
+        self.assertEqual(run(draft())["verdict"], "PASS")
+
+
+class SenderCheck(unittest.TestCase):
+    """S2, method 2: the draft's account is the person's book account, and the address is on that account's domain."""
+
+    PERSON = {"person_id": "p-014", "account_id": "a-03", "email": "dana@brightmill.example", "send_ok": "yes",
+              "followup_ok": "no", "call_ok": "yes", "linkedin_ok": "yes"}
+    ACCOUNTS = {"a-03": {"account_id": "a-03", "domain": "brightmill.example", "other_domains": "brightmill-group.example"},
+                "a-05": {"account_id": "a-05", "domain": "coastal-ledger.example", "other_domains": ""},
+                "a-09": {"account_id": "a-09", "domain": "", "other_domains": ""}}
+
+    def lint(self, person=None, **fields):
+        d = lint.parse_drafts(draft(**dict({"account_id": "a-03"}, **fields)))[0]
+        book = {"p-014": dict(self.PERSON, **(person or {}))}
+        return lint.lint_draft(d, RULES, REGISTRY, TODAY, book=book, accounts=self.ACCOUNTS)
+
+    def test_matching_account_and_domain_pass(self):
+        self.assertEqual(self.lint()["verdict"], "PASS")
+        self.assertEqual(self.lint(person={"email": "dana@brightmill-group.example"})["verdict"], "PASS")
+        self.assertEqual(self.lint(person={"email": "dana@ap.brightmill.example"})["verdict"], "PASS")   # subdomain
+
+    def test_draft_for_another_account_fails(self):
+        r = self.lint(account_id="a-05")
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertTrue(any("draft says account a-05" in f and "a-03" in f for f in r["fails"]), r["fails"])
+
+    def test_address_on_another_company_domain_fails(self):
+        r = self.lint(person={"email": "dana@coastal-ledger.example"})
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertTrue(any("coastal-ledger.example is not a domain of account a-03" in f for f in r["fails"]),
+                        r["fails"])
+
+    def test_account_with_no_domain_needs_a_human(self):
+        r = self.lint(account_id="a-09", person={"account_id": "a-09"})
+        self.assertEqual(r["verdict"], "NEEDS_HUMAN")
+        self.assertTrue(any("a-09 has no domain in the book" in w for w in r["warns"]), r["warns"])
+
+    def test_cli_reads_accounts_next_to_the_book(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / "book").mkdir()
+            cols = list(self.PERSON)
+            (ws / "book/people.csv").write_text(",".join(cols) + "\n" + ",".join(
+                dict(self.PERSON, email="dana@coastal-ledger.example")[c] for c in cols) + "\n")
+            (ws / "book/accounts.csv").write_text("account_id,domain,other_domains\na-03,brightmill.example,\n")
+            f = ws / "drafts.md"
+            f.write_text(draft(account_id="a-03"))
+            args = ["--workspace", str(ws), "--config", str(EXAMPLE / "gtm.json"),
+                    "--proof", str(EXAMPLE / "outreach/proof.json"), "--drafts", str(f), "--today", "2026-11-02"]
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(lint.main(args), 1)
+            self.assertIn("not a domain of account a-03", out.getvalue())
+            (ws / "book/accounts.csv").unlink()
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                lint.main(args)
+            self.assertIn("no book/accounts.csv", out.getvalue())
+
+
+class ReferralClaims(unittest.TestCase):
+    """S2, method 13: a referral or introduction is claimed only with a VERIFIED proof of it."""
+
+    def registry(self):
+        reg = dict(REGISTRY)
+        reg["ref-01"] = {"id": "ref-01", "status": "VERIFIED", "text": "Jordan Lee agreed to be named in outreach to Brightmill.",
+                         "source": "example only: email from Jordan Lee", "verified_date": "2026-10-28",
+                         "personas": ["all"]}
+        reg["ref-02"] = {"id": "ref-02", "status": "SLOT", "text": "", "source": "", "verified_date": ""}
+        return reg
+
+    def lint(self, **fields):
+        d = lint.parse_drafts(draft(body=REFERRAL_BODY, proof="", **fields))[0]
+        return lint.lint_draft(d, RULES, self.registry(), TODAY)
+
+    def test_referral_without_proof_needs_a_human(self):
+        r = self.lint()
+        self.assertEqual(r["verdict"], "NEEDS_HUMAN")
+        self.assertTrue(any("referral or introduction" in w and "'suggested i reach out'" in w for w in r["warns"]),
+                        r["warns"])
+
+    def test_referral_with_verified_proof_passes(self):
+        self.assertEqual(self.lint(referral_proof="ref-01")["verdict"], "PASS")
+
+    def test_referral_proof_that_is_not_verified_fails(self):
+        r = self.lint(referral_proof="ref-02")
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertTrue(any("ref-02" in f and "VERIFIED" in f for f in r["fails"]), r["fails"])
+
+
+class TeaserOffer(unittest.TestCase):
+    """S2, method 4: teaser_offer is one of the default angles."""
+
+    def test_teaser_offer_is_in_the_example_angle_list(self):
+        r = run(draft(angle="teaser_offer"))
+        self.assertEqual(r["verdict"], "PASS", r["fails"])
+
+
 class ExampleAndCli(unittest.TestCase):
     def test_example_batch_verdicts(self):
         text = (EXAMPLE / "outreach/drafts/2026-11-02.md").read_text()
@@ -394,7 +520,7 @@ class RecordSent(unittest.TestCase):
         self.ws = Path(self.tmp.name) / "gtm"
         (self.ws / "outreach" / "drafts").mkdir(parents=True)
         (self.ws / "gtm.json").write_text((EXAMPLE / "gtm.json").read_text())
-        ticked = draft(sent="x", account_id="A01", sequence="seq-1", step="1")
+        ticked = draft(sent="x", account_id="A01", sequence="seq-1", step="1", sent_ref="msg-2026-11-02-001")
         unticked = draft(sent=" ").replace("## d-1 |", "## d-2 |")
         self.drafts = self.ws / "outreach" / "drafts" / "2026-11-02.md"
         self.drafts.write_text("# Drafts 2026-11-02\n\n" + ticked + "\n" + unticked)
@@ -438,3 +564,66 @@ class RecordSent(unittest.TestCase):
     def test_send_time_without_offset_is_refused(self):
         self.assertEqual(self.run_it("--sent-at", "2026-11-02T09:15:00")[0], 2)
         self.assertFalse((self.ws / "log" / "activity.csv").exists())
+
+    def write_drafts(self, *drafts):
+        self.drafts.write_text("# Drafts 2026-11-02\n\n" + "\n".join(drafts))
+
+    def test_a_ticked_draft_without_a_sent_ref_is_not_recorded(self):
+        self.write_drafts(draft(sent="x", account_id="A01", sequence="seq-1", step="1"))
+        code, text = self.run_it("--utc-offset=-05:00")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.log_rows(), [])
+        self.assertIn("d-1: ticked but has no sent_ref", text)
+
+    def test_the_sent_ref_rule_is_on_by_default_and_can_be_switched_off(self):
+        self.write_drafts(draft(sent="x", account_id="A01", sequence="seq-1", step="1"))
+        (self.ws / "gtm.json").write_text(json.dumps({"daily": {"user_timezone": "America/New_York"}}))
+        self.run_it()
+        self.assertEqual(self.log_rows(), [])                     # no outreach section: the rule is on
+        (self.ws / "gtm.json").write_text(json.dumps({"daily": {"user_timezone": "America/New_York"},
+                                                      "outreach": {"require_sent_ref": False}}))
+        self.run_it()
+        self.assertEqual(len(self.log_rows()), 1)
+
+    def test_the_sent_ref_is_written_to_evidence(self):
+        self.run_it("--utc-offset=-05:00")
+        self.assertEqual(self.log_rows()[0]["evidence"], "msg-2026-11-02-001")
+
+    def test_an_old_log_keeps_the_sent_ref_in_notes(self):
+        (self.ws / "log").mkdir()
+        (self.ws / "log" / "activity.csv").write_text(",".join(["activity_id", "timestamp", "person_id", "account_id",
+            "channel", "direction", "sequence", "step", "play_id", "angle", "opener", "outcome", "notes", "source"]) + "\n")
+        code, text = self.run_it("--utc-offset=-05:00")
+        row = self.log_rows()[0]
+        self.assertIn("sent_ref msg-2026-11-02-001", row["notes"])
+        self.assertIn("no evidence column", text)
+
+    def test_a_follow_up_dated_before_the_first_send_is_refused(self):
+        (self.ws / "log").mkdir()
+        first = {"activity_id": "a1", "timestamp": "2026-11-02T15:00:00-05:00", "person_id": "p-014",
+                 "account_id": "A01", "channel": "email", "direction": "out", "sequence": "seq-1", "step": "1",
+                 "outcome": "sent", "source": "manual"}
+        cols = list(record_sent.LOG_COLUMNS)
+        (self.ws / "log" / "activity.csv").write_text(",".join(cols) + "\n" + ",".join(first.get(c, "") for c in cols) + "\n")
+        self.write_drafts(draft(sent="x", account_id="A01", sequence="seq-1", step="2", thread="reply", subject=None,
+                                sent_ref="msg-2"))
+        code, text = self.run_it("--sent-at", "2026-11-02T09:00:00-05:00")
+        self.assertEqual(len(self.log_rows()), 1)
+        self.assertIn("d-1: dated 2026-11-02T09:00:00-05:00, before p-014's first send in seq-1", text)
+        self.run_it("--sent-at", "2026-11-02T16:00:00-05:00")
+        self.assertEqual(len(self.log_rows()), 2)
+
+    def test_a_new_log_gets_every_column_and_an_old_log_keeps_its_own(self):
+        # S1: the shared layout is the 14 columns plus evidence, due_date and meeting_source.
+        full = ["activity_id", "timestamp", "person_id", "account_id", "channel", "direction", "sequence", "step",
+                "play_id", "angle", "opener", "outcome", "notes", "source", "evidence", "due_date", "meeting_source"]
+        self.run_it("--utc-offset=-05:00")
+        with (self.ws / "log" / "activity.csv").open(newline="") as fh:
+            self.assertEqual(next(csv.reader(fh)), full)
+        old = full[:14] + ["my_column"]
+        (self.ws / "log" / "activity.csv").write_text(",".join(old) + "\n")
+        self.run_it("--utc-offset=-05:00")
+        with (self.ws / "log" / "activity.csv").open(newline="") as fh:
+            rows = list(csv.reader(fh))
+        self.assertEqual(rows[0], old)
+        self.assertEqual(len(rows[1]), len(old))

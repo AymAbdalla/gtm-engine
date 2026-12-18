@@ -4,7 +4,7 @@ prior,overall,meeting_rate,8,45,0.1778,0.0929,0.3133,measured
 prior,overall,connect_rate,55,234,0.2350,0.1853,0.2934,measured
 prior,overall,conversation_rate,21,55,0.3818,0.2652,0.5139,measured
 prior,overall,bounce_rate,0,75,0.0000,0.0000,0.0400,measured
-current,overall,reply_rate,11,84,0.1310,0.0747,0.2195,measured
+current,overall,reply_rate,11,84,,,,left out: another report disagrees with the log for seq-signal; see Reported counts
 current,overall,meeting_rate,17,84,0.2024,0.1304,0.3004,measured
 current,overall,connect_rate,128,417,0.3070,0.2646,0.3528,measured
 current,overall,conversation_rate,36,128,0.2812,0.2106,0.3646,measured

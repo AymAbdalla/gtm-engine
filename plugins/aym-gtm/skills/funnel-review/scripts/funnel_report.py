@@ -3,15 +3,18 @@
 
 Reads the activity log (log/activity.csv), and when present the book
 (book/people.csv, book/accounts.csv), approved play enrollments
-(plays/*/enroll.csv), funnel/tests.json, funnel/targets.json and
-funnel/changes.csv. Writes funnel/report-<today>.md and
-funnel/metrics-<today>.csv.
+(plays/*/enroll.csv), funnel/tests.json, funnel/targets.json,
+funnel/changes.csv and funnel/reported.csv. Writes funnel/report-<today>.md
+and funnel/metrics-<today>.csv.
 
 It compares the current period with the prior period of the same length,
 gives every rate its sample size and a 95% interval, refuses to rate tiny
 samples, splits the change in meetings into volume, rate and mix, reads
-pre-registered opener and angle tests, works the quota backwards, and ends
-with at most three actions or "Nothing needs to change."
+pre-registered opener and angle tests, works the quota backwards, lists unused
+and weak variants, and ends with at most three actions or "Nothing needs to
+change." A meeting that came inbound, by introduction or through a partner is
+never credited; a reply rate another report disagrees with is left out; an
+email open is refused, because an open is not intent.
 
 Read only: no network, nothing sent, no system changed. It never writes over
 an input file.
@@ -26,6 +29,9 @@ import math
 import sys
 from fractions import Fraction
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gtm_log  # noqa: E402  (shared log layout and vocabulary, copied in five skills)
 
 DEFAULTS = {
     "segment_by": "segment",
@@ -43,21 +49,39 @@ DEFAULTS = {
     "lag_lookback_days": 30,
     "cohort_maturation_days": 21,
     "cohort_weeks": 8,
+    # A booked row with one of these meeting sources was exposed to outbound, not sourced by it.
+    "exposed_meeting_sources": ["inbound", "introduction", "partner"],
+    # funnel/reported.csv: a reported reply count may differ from the log by this much before the rate is left out.
+    "count_tolerance": 2,
 }
 
-CHANNELS = {"email", "call", "linkedin", "meeting"}
-TOUCH_CHANNELS = {"email", "call", "linkedin"}
-DIRECTIONS = {"out", "in"}
-OUTCOMES = {"sent", "connected", "no_answer", "voicemail", "bad_number", "gatekeeper", "replied",
-            "interested", "not_now", "not_interested", "booked", "bounced", "opt_out", "wrong_person", "left"}
+CHANNELS = set(gtm_log.CHANNELS)
+TOUCH_CHANNELS = set(gtm_log.TOUCH_CHANNELS)
+DIRECTIONS = set(gtm_log.DIRECTIONS)
+OUTCOMES = set(gtm_log.OUTCOMES)
 # A connect is a call the prospect answered. bad_number, gatekeeper, no_answer and voicemail are not.
-CONNECT = {"connected", "interested", "not_now", "not_interested", "booked", "wrong_person"}
+# callback: the prospect answered and asked to be called back on a date, so it is a connect, not a conversation.
+CONNECT = {"connected", "interested", "not_now", "not_interested", "booked", "wrong_person", "callback"}
 # A conversation is a connect with a real exchange about the problem.
 CONVERSATION = {"interested", "not_now", "not_interested", "booked"}
 # An email reply or engagement.
 ENGAGED = {"replied", "interested", "not_now", "not_interested", "booked"}
+# An email open is not intent: tracking pixels fire on previews and privacy proxies. Refused, never counted.
+OPEN_OUTCOMES = {"opened"}
+OPENS_NOTE = "outcome opened: opens are not intent"
+# funnel/reported.csv metrics that can be compared with the log.
+REPORTED_METRICS = {"replies"}
 
 SEGMENT_KEYS = ("segment", "persona", "play", "industry", "tier")
+
+
+def is_touch(row):
+    """An outbound email, call or LinkedIn row that was not held or closed as admin (gtm_log)."""
+    return gtm_log.is_touch(row["channel"], row["direction"], row["outcome"])
+
+
+def is_send(row):
+    return row["channel"] == "email" and row["direction"] == "out" and row["outcome"] == "sent"
 
 
 # ---------------------------------------------------------------- reading
@@ -140,6 +164,14 @@ def load_config(workspace):
         cfg["segments"] = data.get("segments", [])
     if cfg["funnel"]["segment_by"] not in SEGMENT_KEYS:
         raise ValueError("funnel.segment_by must be one of: " + ", ".join(SEGMENT_KEYS))
+    sources = cfg["funnel"]["exposed_meeting_sources"]
+    if not isinstance(sources, list) or not all(isinstance(x, str) for x in sources):
+        raise ValueError('funnel.exposed_meeting_sources must be a list of sources, such as ["inbound", '
+                         '"introduction", "partner"]; use [] to treat no meeting as exposed')
+    tolerance = cfg["funnel"]["count_tolerance"]
+    if (isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)) or not math.isfinite(tolerance)
+            or tolerance < 0):
+        raise ValueError("funnel.count_tolerance must be a number of replies, 0 or more, such as 2")
     return cfg
 
 
@@ -247,6 +279,8 @@ class Data:
         self.play_of = {}
         self.groups = {}        # play_id -> {"treated": set, "holdout": set} from play-build's enroll.csv
         self.rows = []
+        self.exposed = []       # booked rows that came another way: never credited, listed on their own line
+        self.exposed_sources = {x.strip().lower() for x in cfg["funnel"]["exposed_meeting_sources"]}
         self._load()
 
     def _note_input(self, path):
@@ -296,6 +330,9 @@ class Data:
             if problem:
                 self.excluded.append((i, problem))
                 continue
+            if outcome in OPEN_OUTCOMES:
+                self.excluded.append((i, OPENS_NOTE))
+                continue
             bad = [name for name, val, allowed in (("channel", channel, CHANNELS),
                                                    ("direction", direction, DIRECTIONS),
                                                    ("outcome", outcome, OUTCOMES)) if val not in allowed]
@@ -316,12 +353,17 @@ class Data:
                 self.excluded.append((i, "person and account disagree"))
                 continue
             account = r.get("account_id") or book_account
-            self.rows.append({
+            row = {
                 "line": i, "day": day, "when": when, "person": pid, "account": account, "channel": channel,
                 "direction": direction, "outcome": outcome, "angle": r.get("angle", ""),
                 "opener": r.get("opener", ""), "step": r.get("step", ""), "sequence": r.get("sequence", ""),
                 "play": r.get("play_id", "") or self.play_of.get(pid, ""),
-            })
+                "meeting_source": (r.get("meeting_source") or "").strip().lower(),
+            }
+            if outcome == "booked" and row["meeting_source"] in self.exposed_sources:
+                self.exposed.append(row)   # exposed before, not sourced: kept out of every count
+                continue
+            self.rows.append(row)
 
     def segment(self, row):
         by = self.cfg["funnel"]["segment_by"]
@@ -359,11 +401,11 @@ def moment(row):
 
 
 def period_stats(rows, cfg):
-    touches = [r for r in rows if r["direction"] == "out" and r["channel"] in TOUCH_CHANNELS]
+    touches = [r for r in rows if is_touch(r)]
     people_touched = {r["person"] for r in touches}
     sent = [r for r in rows if r["channel"] == "email" and r["direction"] == "out" and r["outcome"] == "sent"]
     people_emailed = {r["person"] for r in sent}
-    dials = [r for r in rows if r["channel"] == "call" and r["direction"] == "out"]
+    dials = [r for r in rows if r["channel"] == "call" and is_touch(r)]
     connects = [r for r in dials if r["outcome"] in CONNECT]
     conversations = [r for r in dials if r["outcome"] in CONVERSATION]
     engaged_people = {r["person"] for r in rows if r["channel"] == "email" and r["outcome"] in ENGAGED}
@@ -380,6 +422,10 @@ def period_stats(rows, cfg):
     bounces = sorted({r["person"] for r in counted})[:len(sent)]
     unmatched_bounces = len(bounce_rows) - len(counted)
     opt_outs = {r["person"] for r in rows if r["outcome"] == "opt_out"}
+    not_touches = {}
+    for r in rows:
+        if gtm_log.not_a_touch(r["outcome"]):
+            not_touches[r["outcome"]] = not_touches.get(r["outcome"], 0) + 1
     s = {
         "touches": len(touches), "people_touched": len(people_touched), "emails_sent": len(sent),
         "people_emailed": len(people_emailed), "dials": len(dials), "connects": len(connects),
@@ -387,7 +433,7 @@ def period_stats(rows, cfg):
         "other_replies": len(engaged_people - people_emailed), "booked_people": len(booked),
         "booked_outside": len(booked_all - people_touched), "bounces": len(bounces),
         "bounces_outside": unmatched_bounces,
-        "opt_outs": len(opt_outs),
+        "opt_outs": len(opt_outs), "not_touches": not_touches,
         "_touched_set": people_touched, "_booked_set": booked, "_booked_all": booked_all,
     }
     s["reply_rate"] = rate_cell(len(replied), len(people_emailed), cfg)
@@ -402,7 +448,7 @@ def bridge(cur_rows, prev_rows, seg_of):
     """Split the change in booked people into volume, rate and mix. Exact (Fractions)."""
     def per_segment(rows):
         touched, booked = {}, {}
-        tset = {r["person"] for r in rows if r["direction"] == "out" and r["channel"] in TOUCH_CHANNELS}
+        tset = {r["person"] for r in rows if is_touch(r)}
         bset = {r["person"] for r in rows if r["outcome"] == "booked"} & tset
         first_seg = {}
         for r in rows:
@@ -579,7 +625,7 @@ def quota(cur, targets, period_days, cfg, cur_rows):
     mins = cfg["funnel"]["minutes_per_touch"]
     levers = []
     for ch in sorted(TOUCH_CHANNELS):
-        touches = sum(1 for r in cur_rows if r["channel"] == ch and r["direction"] == "out")
+        touches = sum(1 for r in cur_rows if r["channel"] == ch and is_touch(r))
         booked = sum(1 for r in cur_rows if r["channel"] == ch and r["outcome"] == "booked")
         c = rate_cell(booked, touches, cfg)
         per_hour = (booked / touches) * 60.0 / mins.get(ch, 1) if touches and mins.get(ch) else 0.0
@@ -675,7 +721,34 @@ def build(workspace, today, period_days, out_dir=None):
         seg_table.append({"segment": s, "meeting": si["meeting_rate"], "reply": si["reply_rate"],
                           "rest": sr["meeting_rate"]})
     br = bridge(cur_rows, prev_rows, seg_of)
-    tests = [evaluate_test(t, data.rows, cfg, today) for t in read_tests(workspace / "funnel" / "tests.json")]
+    raw_tests = read_tests(workspace / "funnel" / "tests.json")
+    tests = [evaluate_test(t, data.rows, cfg, today) for t in raw_tests]
+    exposed = {"current": exposed_bookings(data, cur_start, today),
+               "prior": exposed_bookings(data, prev_start, cur_start)}
+    reported_path = workspace / "funnel" / "reported.csv"
+    reported = reported_counts(reported_path, data, today, cfg)
+    # A disagreeing row whose dates overlap a review period leaves that period's headline reply rate out: the
+    # headline counts the same disputed replies. A row for every sequence covering exactly the period shows both
+    # counts; any other names its scope and points to the Reported counts table.
+    left_out_periods = []
+    for name, stats, first, last in (("current", cur, cur_start + dt.timedelta(days=1), today),
+                                     ("prior", prev, prev_start + dt.timedelta(days=1), cur_start)):
+        hits = [item for item in reported or []
+                if item["agree"] is False and item["start"] <= last and item["end"] >= first]
+        if not hits:
+            continue
+        whole = [item for item in hits if not item["sequence"] and (item["start"], item["end"]) == (first, last)]
+        if whole:
+            stats["reply_rate"] = left_out(stats["reply_rate"], whole[0]["log"], whole[0]["reported"])
+        else:
+            scope = ", ".join(sorted({item["sequence"] or "every sequence" for item in hits}))
+            stats["reply_rate"] = dict(stats["reply_rate"], rate=None, low=None, high=None,
+                                       label="left out: another report disagrees with the log for {}; see "
+                                             "Reported counts".format(scope))
+        left_out_periods.append(name)
+    # Email variants are judged against the current period's reply rate; when that rate is left out, so are they.
+    variants = variant_review(cur_rows, prev_rows, raw_tests, cfg, today,
+                              judge_email="current" not in left_out_periods)
     targets_path = workspace / "funnel" / "targets.json"
     targets = read_json(targets_path) if targets_path.exists() else None
     q = quota(cur, targets, period_days, cfg, cur_rows)
@@ -690,7 +763,7 @@ def build(workspace, today, period_days, out_dir=None):
 
     out_dir = Path(out_dir) if out_dir else workspace / "funnel"
     inputs = [p.resolve() for p in data.inputs + [workspace / "funnel" / "tests.json", targets_path,
-                                                 changes_path, workspace / "gtm.json"]]
+                                                 changes_path, reported_path, workspace / "gtm.json"]]
     for blocked in ("log", "book", "input", "plays", "signals"):
         if out_dir.resolve() == (workspace / blocked).resolve():
             raise ValueError("refusing to write into {}/: that folder holds inputs".format(blocked))
@@ -702,19 +775,22 @@ def build(workspace, today, period_days, out_dir=None):
     out_dir.mkdir(parents=True, exist_ok=True)
 
     lines = render(today, period_days, cur_start, prev_start, data, cur, prev, seg_table, br, tests, q,
-                   changes, acts, cfg, cohorts, holdouts)
+                   changes, acts, cfg, cohorts, holdouts,
+                   review={"exposed": exposed, "reported": reported, "left_out_periods": left_out_periods,
+                          "variants": variants})
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     write_metrics(metrics_path, cur, prev, seg_table, tests, cohorts)
     return {"report": report_path, "metrics": metrics_path, "actions": acts, "bridge": br, "current": cur,
             "prior": prev, "tests": tests, "quota": q, "excluded": data.excluded, "segments": seg_table,
-            "cohorts": cohorts, "holdouts": holdouts}
+            "cohorts": cohorts, "holdouts": holdouts, "exposed": exposed, "reported": reported,
+            "variants": variants}
 
 
 def booked_from_earlier(rows, stats, start, lookback_days):
     """People booked in the period who were not touched in it but were touched in the
     lookback window just before it. Shown in the headline, kept out of every rate."""
     window = start - dt.timedelta(days=lookback_days)
-    earlier = {r["person"] for r in rows if r["direction"] == "out" and r["channel"] in TOUCH_CHANNELS
+    earlier = {r["person"] for r in rows if is_touch(r)
                and window < r["day"] <= start}
     in_period = stats["_touched_set"]
     booked_outside = stats.get("_booked_all", set()) - in_period
@@ -735,6 +811,193 @@ def holdout_lift(data, cur_rows, cfg):
     return out
 
 
+def exposed_bookings(data, start, end):
+    """Meetings booked in (start, end] that came inbound, by introduction or through a partner. They are kept
+    out of every count; this says how many there were, by source, and how many of those people outbound had
+    touched first (exposed before, not sourced)."""
+    first = {}
+    for r in sorted(data.exposed, key=lambda x: (moment(x), x["line"])):
+        if start < r["day"] <= end:
+            first.setdefault(r["person"], r)
+    by_source = {}
+    touched_before = 0
+    for pid, r in first.items():
+        by_source[r["meeting_source"]] = by_source.get(r["meeting_source"], 0) + 1
+        if any(x["person"] == pid and is_touch(x) and moment(x) < moment(r) for x in data.rows):
+            touched_before += 1
+    return {"people": len(first), "by_source": by_source, "touched_before": touched_before}
+
+
+def left_out(cell, log_count, reported):
+    """A reply rate two reports disagree on: no rate, no range, both counts in the label."""
+    return dict(cell, rate=None, low=None, high=None,
+                label="left out: the log counts {}, the other report {}".format(log_count, reported))
+
+
+def reported_counts(path, data, today, cfg):
+    """funnel/reported.csv: reply counts another report gives for a sequence (blank: every sequence) and dates.
+    The log count for the same scope is the reply rate's numerator: people emailed in that sequence in those
+    dates who replied by email in those dates. A difference above funnel.count_tolerance leaves that reply
+    rate out. Returns None when there is no file."""
+    if not path.exists():
+        return None
+    tolerance = cfg["funnel"]["count_tolerance"]
+    out = []
+    for i, r in enumerate(read_csv(path), start=2):
+        seq, metric = r.get("sequence", ""), (r.get("metric") or "").strip().lower()
+        start, end = parse_date(r.get("from")), parse_date(r.get("to"))
+        count = parse_number(r.get("count"))
+        item = {"line": i, "sequence": seq, "metric": metric, "from": r.get("from", ""), "to": r.get("to", ""),
+                "start": start, "end": end, "reported": r.get("count", ""), "log": None, "cell": None,
+                "agree": None, "result": ""}
+        if metric not in REPORTED_METRICS:
+            item["result"] = "not compared: only replies are compared"
+        elif count is None or not math.isfinite(count) or count < 0 or count != int(count):
+            item["result"] = "not compared: the count is not a whole number"
+        elif not start or not end or start > end:
+            item["result"] = "not compared: from and to must be dates, from first"
+        elif end > today:
+            item["result"] = "not compared: the dates run past today"
+        if item["result"]:
+            out.append(item)
+            continue
+        emailed = {x["person"] for x in data.rows
+                   if is_send(x) and start <= x["day"] <= end and (not seq or x["sequence"] == seq)}
+        engaged = {x["person"] for x in data.rows
+                   if x["channel"] == "email" and x["outcome"] in ENGAGED and start <= x["day"] <= end}
+        replied = len(emailed & engaged)
+        cell = rate_cell(replied, len(emailed), cfg)
+        item["log"], item["reported"] = replied, int(count)
+        if abs(int(count) - replied) > tolerance:
+            item["agree"], item["cell"] = False, left_out(cell, replied, int(count))
+            item["result"] = "disagree: reply rate left out"
+        else:
+            item["agree"], item["cell"] = True, cell
+            item["result"] = "agree (within {})".format(tolerance)
+        out.append(item)
+    return out
+
+
+def credit_replies(rows):
+    """Each person's first email reply goes to the last email sent to them before it. Returns
+    (sends by person, the credited send by person)."""
+    sends, first_reply = {}, {}
+    for r in rows:
+        if is_send(r):
+            sends.setdefault(r["person"], []).append(r)
+        elif r["channel"] == "email" and r["outcome"] in ENGAGED:
+            if r["person"] not in first_reply or moment(r) < moment(first_reply[r["person"]]):
+                first_reply[r["person"]] = r
+    credited = {}
+    for pid, reply in first_reply.items():
+        before = [s for s in sends.get(pid, []) if moment(s) <= moment(reply)]
+        if before:
+            credited[pid] = max(before, key=lambda s: (moment(s), s["line"]))
+    return sends, credited
+
+
+def step_key(row):
+    return (row["sequence"], row["step"]) if row["sequence"] and row["step"] else None
+
+
+def step_sort(key):
+    seq, step = key
+    return (seq, int(step) if step.isdigit() else 10 ** 6, step)
+
+
+def variant_name(kind, key):
+    return "{} step {}".format(*key) if kind == "step" else key
+
+
+def variant_review(cur_rows, prev_rows, raw_tests, cfg, today, judge_email=True):
+    """Unused: a sequence, step, angle or opener sent in the prior period, or an arm of a running test, with no
+    sends this period. Weak: a variant with a measured rate this period that is below the period's own rate for
+    the same measure. Email variants credit a reply to the last email before it; call variants use
+    conversations per connect. Never compared across periods. judge_email=False (the period's reply rate is
+    left out) judges no email variant, because its rate and the period's both count the disputed replies."""
+    def used(rows):
+        seqs, steps, angles, openers = set(), set(), set(), set()
+        for r in rows:
+            if not is_touch(r):
+                continue
+            if r["sequence"]:
+                seqs.add(r["sequence"])
+            if step_key(r):
+                steps.add(step_key(r))
+            if is_send(r) and r["angle"]:
+                angles.add(r["angle"])
+            if r["channel"] == "call" and r["opener"]:
+                openers.add(r["opener"])
+        return seqs, steps, angles, openers
+
+    seqs1, steps1, angles1, openers1 = used(cur_rows)
+    seqs0, steps0, angles0, openers0 = used(prev_rows)
+    unused = {}
+    for seq in sorted(seqs0 - seqs1):
+        n = sum(1 for s in steps0 if s[0] == seq)
+        unused[("sequence", seq)] = "no sends this period ({} step(s) sent in the prior period)".format(n)
+    for key in sorted(steps0 - steps1, key=step_sort):
+        if key[0] in seqs1:
+            unused[("step", variant_name("step", key))] = "sent in the prior period, none this period"
+    for kind, before, now in (("angle", angles0, angles1), ("opener", openers0, openers1)):
+        for name in sorted(before - now):
+            unused[(kind, name)] = "sent in the prior period, none this period"
+    for t in raw_tests:
+        kind = t.get("kind", "opener")
+        start = parse_date(t.get("start"))
+        if kind not in ("opener", "angle") or not start or start > today:
+            continue
+        for arm in t.get("arms", []):
+            if arm not in (angles1 if kind == "angle" else openers1):
+                unused.setdefault((kind, arm), "an arm of test {}, no sends this period".format(t.get("id", "?")))
+    order = {"sequence": 0, "step": 1, "angle": 2, "opener": 3}
+    step_of = {variant_name("step", key): key for key in steps0}
+    unused_list = [{"kind": k, "name": n, "why": why, "key": step_of.get(n) if k == "step" else n}
+                   for (k, n), why in sorted(unused.items(), key=lambda x: (
+                       order[x[0][0]], step_sort(step_of[x[0][1]]) if x[0][0] == "step" else (x[0][1],)))]
+
+    candidates = []
+    sends, credited = credit_replies(cur_rows)
+    emailed = set(sends)
+    period_email = rate_cell(len(credited), len(emailed), cfg)
+    email_groups = {}
+    for pid, rows in sends.items():
+        for s in rows:
+            if step_key(s):
+                email_groups.setdefault(("step", step_key(s)), set()).add(pid)
+            if s["angle"]:
+                email_groups.setdefault(("angle", s["angle"]), set()).add(pid)
+    for (kind, key), people in (email_groups.items() if judge_email else ()):
+        def credits(send, kind=kind, key=key):
+            return (step_key(send) if kind == "step" else send["angle"]) == key
+        wins = sum(1 for p in people if p in credited and credits(credited[p]))
+        rest = emailed - people
+        candidates.append({"kind": kind, "key": key, "measure": "replies per person sent",
+                           "cell": rate_cell(wins, len(people), cfg), "period": period_email,
+                           "rest": rate_cell(sum(1 for p in rest if p in credited), len(rest), cfg)})
+    connects = [r for r in cur_rows if r["channel"] == "call" and is_touch(r) and r["outcome"] in CONNECT]
+    period_call = rate_cell(sum(1 for r in connects if r["outcome"] in CONVERSATION), len(connects), cfg)
+    call_groups = {}
+    for r in connects:
+        if step_key(r) and ("step", step_key(r)) not in email_groups:
+            call_groups.setdefault(("step", step_key(r)), []).append(r)
+        if r["opener"]:
+            call_groups.setdefault(("opener", r["opener"]), []).append(r)
+    for (kind, key), rows in call_groups.items():
+        lines = {r["line"] for r in rows}
+        rest = [r for r in connects if r["line"] not in lines]
+        candidates.append({"kind": kind, "key": key, "measure": "conversations per connect",
+                           "cell": rate_cell(sum(1 for r in rows if r["outcome"] in CONVERSATION), len(rows), cfg),
+                           "period": period_call,
+                           "rest": rate_cell(sum(1 for r in rest if r["outcome"] in CONVERSATION), len(rest), cfg)})
+    judged = [c for c in candidates if c["cell"]["label"] == "measured" and c["period"]["label"] == "measured"]
+    weak = [dict(c, name=variant_name(c["kind"], c["key"]), clear=clear_difference(c["cell"], c["rest"]))
+            for c in judged if c["cell"]["rate"] < c["period"]["rate"]]
+    weak.sort(key=lambda w: (order[w["kind"]], step_sort(w["key"]) if w["kind"] == "step" else (w["key"],)))
+    return {"unused": unused_list, "weak": weak, "judged": len(judged), "rated": len(candidates),
+            "email_judged": judge_email}
+
+
 def monday(day):
     return day - dt.timedelta(days=day.weekday())
 
@@ -745,7 +1008,7 @@ def cohort_table(rows, today, cfg):
     f = cfg["funnel"]
     first = {}
     for r in rows:
-        if r["direction"] == "out" and r["channel"] in TOUCH_CHANNELS:
+        if is_touch(r):
             if r["person"] not in first or r["day"] < first[r["person"]]:
                 first[r["person"]] = r["day"]
     booked = {r["person"] for r in rows if r["outcome"] == "booked"}
@@ -790,8 +1053,9 @@ def write_metrics(path, cur, prev, seg_table, tests, cohorts=()):
 
 
 def render(today, period_days, cur_start, prev_start, data, cur, prev, seg_table, br, tests, q, changes, acts, cfg,
-           cohorts=(), holdouts=()):
+           cohorts=(), holdouts=(), review=None):
     f = cfg["funnel"]
+    review = review or {}
     L = []
     L.append("# Funnel review: {} days ending {}".format(period_days, today.isoformat()))
     L.append("")
@@ -833,11 +1097,24 @@ def render(today, period_days, cur_start, prev_start, data, cur, prev, seg_table
         L.append("")
         L.append("Context, not in any rate: {} people replied without an email this period; {} people booked "
                  "without a touch this period.".format(cur["other_replies"], cur["booked_outside"]))
+    if cur["not_touches"]:
+        L.append("")
+        L.append("Not touches, kept out of every count: {}. A held or admin-closed task never reached the "
+                 "person.".format(", ".join("{} {}".format(n, o) for o, n in sorted(cur["not_touches"].items()))))
     if cur["bounces_outside"]:
         L.append("")
         L.append("Context, not in the bounce rate: {} bounce row(s) belong to people not emailed this period, or "
                  "came before their send. A bounce counts only after a send in the same period.".format(
                      cur["bounces_outside"]))
+    exposed = review.get("exposed")
+    if exposed and (exposed["current"]["people"] or exposed["prior"]["people"]):
+        e = exposed["current"]
+        sources = ", ".join("{} ({})".format(src, n) for src, n in sorted(e["by_source"].items())) or "none"
+        L.append("")
+        L.append("Exposed before, not sourced: {} people booked this period through {}; {} of them were touched "
+                 "before. The meeting came another way, so no play, rate or test is credited with it. Prior "
+                 "period: {}.".format(e["people"], sources, e["touched_before"], exposed["prior"]["people"]))
+    L += render_reported(review.get("reported"), review.get("left_out_periods", []), f)
     L.append("")
     L.append("## By {} (current period)".format(f["segment_by"]))
     L.append("")
@@ -936,6 +1213,7 @@ def render(today, period_days, cur_start, prev_start, data, cur, prev, seg_table
             L.append("- Next up: arm {} (fewest {}).".format(t["next_up"], t["unit"]))
         L.append("- Verdict: {}.".format(t["verdict"]))
         L.append("")
+    L += render_variants(review.get("variants"), f)
     L.append("## Quota")
     L.append("")
     if q is None:
@@ -1009,6 +1287,87 @@ def render(today, period_days, cur_start, prev_start, data, cur, prev, seg_table
         L.append("Nothing needs to change.")
     L.append("")
     L.append("Nothing was sent, enrolled or written to any system. This report only reads your files.")
+    return L
+
+
+def render_reported(reported, left_out_periods, f):
+    if reported is None:
+        return []
+    L = ["", "## Reported counts", "",
+         "Reply counts from another report (funnel/reported.csv) against the log, for the same sequence and dates. "
+         "The log count is the people emailed in that sequence who replied by email in those dates. When the two "
+         "differ by more than {}, that reply rate is left out and both counts are shown: neither can be trusted "
+         "until you find why they differ.".format(f["count_tolerance"]), "",
+         "| Sequence | Metric | From | To | Reported | Log | Result | Reply rate |",
+         "|---|---|---|---|---|---|---|---|"]
+    for item in reported:
+        L.append("| {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            item["sequence"] or "every sequence", item["metric"] or "blank", item["from"], item["to"],
+            item["reported"], "" if item["log"] is None else item["log"], item["result"],
+            show(item["cell"]) if item["cell"] else ""))
+    for name in left_out_periods:
+        L.append("")
+        L.append("The {} period's reply rate in the headline is left out too: a disagreeing count falls inside "
+                 "that period, and the headline counts the same replies.".format(name))
+    if any(item["agree"] is False for item in reported):
+        L.append("")
+        others = "segments, tests and cohorts" if "current" in left_out_periods else \
+            "segments, tests, variants and cohorts"
+        L.append("The other reply figures in this report ({}) still count the log alone, so they include the counts "
+                 "in question.".format(others))
+    return L
+
+
+def render_variants(v, f):
+    if v is None:
+        return []
+    L = ["## Variants", "",
+         "Sequence steps, email angles and call openers in the current period. **Unused**: sent in the prior "
+         "period, or an arm of a running test, with no sends this period. **Weak**: at least {} behind it (a "
+         "measured rate) and below this period's rate for the same measure, over the same dates; never compared "
+         "with another period. Email variants credit a reply to the last email sent before it; call variants count "
+         "conversations per connect; LinkedIn steps are listed when unused but not rated. Later steps reach only "
+         "people who did not reply to earlier ones, so they usually trail: compare a step with the same step, not "
+         "with step 1.".format(f["min_n_rate"]), ""]
+    if v["unused"]:
+        L.append("Unused this period:")
+        L.append("")
+        steps = {}
+        for u in v["unused"]:
+            if u["kind"] == "step":
+                steps.setdefault(u["key"][0], []).append(u["key"][1])
+        shown = set()
+        for u in v["unused"]:
+            if u["kind"] != "step":
+                L.append("- {} {}: {}.".format(u["kind"], u["name"], u["why"]))
+            elif u["key"][0] not in shown:
+                shown.add(u["key"][0])
+                nums = steps[u["key"][0]]
+                names = nums[0] if len(nums) == 1 else ", ".join(nums[:-1]) + " and " + nums[-1]
+                L.append("- {} step{} {}: {}.".format(u["key"][0], "" if len(nums) == 1 else "s", names, u["why"]))
+    else:
+        L.append("Unused this period: none.")
+    L.append("")
+    kind = "variant"
+    if not v.get("email_judged", True):
+        kind = "call variant"
+        L.append("Email variants: not judged. This period's reply rate is left out (see Reported counts), and an "
+                 "email variant's rate and the rate it is judged against both count the disputed replies. Call "
+                 "variants count conversations, not replies, so they are still judged.")
+        L.append("")
+    if v["weak"]:
+        L.append("| Weak variant | Measure | Rate | Period rate | Clearly below everyone else? |")
+        L.append("|---|---|---|---|---|")
+        for w in v["weak"]:
+            label = w["name"] if w["kind"] == "step" else "{} {}".format(w["kind"], w["name"])
+            L.append("| {} | {} | {} | {} | {} |".format(label, w["measure"], show(w["cell"]), show(w["period"]),
+                                                        "yes" if w["clear"] else "no"))
+    elif v["judged"]:
+        L.append("Weak: none. Each of the {} {}s with a measured rate is at or above this period's "
+                 "rate.".format(v["judged"], kind))
+    else:
+        L.append("Weak: not judged. No {} has {} or more behind it this period.".format(kind, f["min_n_rate"]))
+    L.append("")
     return L
 
 

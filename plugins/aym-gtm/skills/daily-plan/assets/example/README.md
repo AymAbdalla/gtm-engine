@@ -25,7 +25,7 @@ python3 <skill-dir>/scripts/plan_day.py --workspace /tmp/gtm-day --today 2026-10
 ## What you should see
 
 - Marcus's step 3 email was due 2026-10-19 and is planned today, moved 1 business day.
-- Hollis's step 2 call sits at 9:30 your time. The standup removes the 10:00 to 10:30 slots.
+- Hollis's step 2 call sits at 9:30 your time. The standup removes the 10:00 to 10:30 slots. Its card opens on the topic of his first email (sent 2026-10-19; template subject "Brightmill month end", angle trigger).
 - Simone's first email needs a human: `trigger_fact` is empty.
 - Rowan has no phone, so his step 2 call is skipped, not missed, and his step 3 email is due today on schedule.
 - Kenji replied, so his sequence stops, and so does Laila's at the same account.

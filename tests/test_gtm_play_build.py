@@ -269,6 +269,35 @@ class FunnelTests(Base):
         self.assertEqual(res["proposed"], 1)  # the future touch does not count as recent
         self.assertIn("ignored as corrupt", self.report())
 
+    def test_a_held_or_admin_closed_task_is_not_a_recent_touch(self):
+        # S1: a closed task is not a touch. a's email was held and b's call closed by an admin three days ago;
+        # neither was sent or dialed, so neither is "touched within 14 days". c's real call still is.
+        self.book([person("a", "A1"), person("b", "A2"), person("c", "A3")], [account("A1"), account("A2"), account("A3")])
+        self.signals([sig("A1"), sig("A2"), sig("A3")])
+        base = {"timestamp": "2026-10-17T09:00:00-04:00", "direction": "out"}
+        write(self.ws / "log/activity.csv", ACT, [
+            dict(base, activity_id="h1", person_id="a", account_id="A1", channel="email", outcome="held"),
+            dict(base, activity_id="h2", person_id="b", account_id="A2", channel="call", outcome="closed_admin"),
+            dict(base, activity_id="h3", person_id="c", account_id="A3", channel="call", outcome="no_answer")])
+        self.run_play(self.play())
+        rows = self.enroll()
+        self.assertEqual((rows["a"]["drop_reason"], rows["b"]["drop_reason"]), ("", ""))
+        self.assertEqual(rows["c"]["drop_reason"], "touched 2026-10-17, within 14 days")
+
+
+class NewSignalSeatTests(Base):
+    """S5: acquisition and vendor_change have seat entries, so they never fall back to the play's seat order."""
+
+    def test_both_new_signal_types_resolve_their_seat(self):
+        for top in ("acquisition", "vendor_change"):
+            with self.subTest(top=top):
+                self.book([person("dm", "A1"), person("ch", "A1", role="champion")], [account("A1")])
+                self.signals([sig("A1", top=top)])
+                self.run_play(self.play(seat_order=["champion", "decision_maker"]))
+                rows = self.enroll()
+                self.assertEqual((rows["dm"]["rank"], rows["dm"]["drop_reason"]), ("1", ""))
+                self.assertEqual(rows["ch"]["drop_reason"], "account cap: 1 per account")
+
 
 class SeatTests(Base):
     def test_named_new_leader_gets_the_seat(self):
@@ -752,6 +781,281 @@ class StateAndSafetyTests(Base):
         write(self.ws / "book/accounts.csv", ACCTS, [account("A1")], encoding="utf-8-sig")
         self.signals([sig("A1")])
         self.assertEqual(self.run_play(self.play())["proposed"], 1)
+
+
+MOVE_COLS = ["person_id", "from_account_id", "to_account_id", "new_title", "source_url", "source_date"]
+ROUTE_COLS = ["account_id", "route", "detail", "source"]
+
+
+class JobChangeTests(Base):
+    """S6a, method 10: follow a past champion to the new company once the move is sourced."""
+
+    def setUp(self):
+        super().setUp()
+        self.book([person("m1", "A2"), person("x", "A2", role="champion"), person("m2", "A3"),
+                   person("m3", "A4"), person("m4", "A5", tags="champion")],
+                  [account("A1"), account("A2"), account("A3"), account("A4"), account("A5")])
+        write(self.ws / "input/moves.csv", MOVE_COLS, [
+            {"person_id": "m1", "from_account_id": "A1", "to_account_id": "A2", "new_title": "CFO",
+             "source_url": "https://news.example/m1", "source_date": "2026-10-01"},
+            {"person_id": "m2", "from_account_id": "A9", "to_account_id": "A3", "new_title": "Controller",
+             "source_url": "https://news.example/m2", "source_date": "2026-10-02"},
+            {"person_id": "m3", "from_account_id": "A1", "to_account_id": "A4", "new_title": "CFO",
+             "source_url": "", "source_date": ""},
+            {"person_id": "m4", "from_account_id": "A8", "to_account_id": "A5", "new_title": "VP Finance",
+             "source_url": "https://news.example/m4", "source_date": "2026-09-20"}])
+        write(self.ws / "log/activity.csv", ACT, [
+            {"activity_id": "r1", "timestamp": "2026-05-01T10:00:00-04:00", "person_id": "m1", "account_id": "A1",
+             "channel": "email", "direction": "in", "outcome": "replied"}])
+        self.run_play(self.play(id="jc", type="job_change"))
+        self.rows = self.enroll("jc") if (self.ws / "plays/jc/enroll.csv").exists() else {}
+
+    def test_a_sourced_mover_who_engaged_before_is_proposed_with_a_second_person_line(self):
+        r = self.rows.get("m1", {})
+        self.assertTrue(r.get("rank"))
+        v = json.loads(r["variables"])
+        self.assertEqual(v["trigger_fact"], "you joined Acct A2 as CFO")
+        self.assertEqual((v["source_url"], v["source_date"]), ("https://news.example/m1", "2026-10-01"))
+
+    def test_a_mover_with_no_past_engagement_is_a_counted_drop(self):
+        self.assertEqual(self.rows.get("m2", {}).get("drop_reason", ""), "no past engagement at A9")
+        self.assertIn("Engaged with you at the old account", (self.ws / "plays/jc/funnel.md").read_text())
+
+    def test_a_champion_tag_counts_as_past_engagement(self):
+        self.assertTrue(self.rows.get("m4", {}).get("rank", ""))
+
+    def test_an_unsourced_move_goes_to_needs_you_and_is_not_proposed(self):
+        self.assertNotIn("m3", self.rows)
+        self.assertIn("move m3 to A4 has no source", self.report("jc"))
+
+    def test_a_move_with_no_old_account_goes_to_needs_you(self):
+        # Check finding 6 (round 1): a blank from_account_id must not let a log row with a blank account
+        # count as past engagement.
+        people = read(self.ws / "book/people.csv") + [person("m5", "A6")]
+        write(self.ws / "book/people.csv", PEOPLE, people)
+        write(self.ws / "book/accounts.csv", ACCTS, [account(a) for a in ("A1", "A2", "A3", "A4", "A5", "A6")])
+        moves = read(self.ws / "input/moves.csv") + [
+            {"person_id": "m5", "from_account_id": "", "to_account_id": "A6", "new_title": "CFO",
+             "source_url": "https://news.example/m5", "source_date": "2026-10-05"}]
+        write(self.ws / "input/moves.csv", MOVE_COLS, moves)
+        log = read(self.ws / "log/activity.csv") + [
+            {"activity_id": "r5", "timestamp": "2026-05-02T10:00:00-04:00", "person_id": "m5", "account_id": "",
+             "channel": "email", "direction": "in", "outcome": "replied"}]
+        write(self.ws / "log/activity.csv", ACT, log)
+        self.run_play(self.play(id="jc", type="job_change"))
+        self.assertFalse(self.enroll("jc").get("m5", {}).get("rank"))
+        self.assertIn("move m5 to A6 has no from_account_id", self.report("jc"))
+
+    def test_only_the_mover_is_seated_and_the_funnel_adds_up(self):
+        self.assertEqual(self.rows.get("x", {}).get("drop_reason", ""), "not the person who moved here")
+        self.assertIn("The counts add up.", (self.ws / "plays/jc/funnel.md").read_text())
+
+
+class RelationshipTests(Base):
+    """S6a, method 13: one primary route per account, the rest as context; a match never proves a referral."""
+
+    def setUp(self):
+        super().setUp()
+        self.book([person("dm", "A1"), person("ch", "A1", role="champion"), person("b2", "A2"), person("b3", "A3")],
+                  [account("A1"), account("A2"), account("A3")])
+        write(self.ws / "input/relationships.csv", ROUTE_COLS, [
+            {"account_id": "A1", "route": "mutual_connection", "detail": "shares a board member with your CFO",
+             "source": "https://profiles.example/board"},
+            {"account_id": "A1", "route": "investor", "detail": "is backed by Northfield Capital",
+             "source": "https://news.example/northfield"},
+            {"account_id": "A1", "route": "partner", "detail": "runs on the same accounting platform",
+             "source": "https://partners.example/list"},
+            {"account_id": "A2", "route": "mutual_connection", "detail": "introduced us at a conference",
+             "source": "notes 2026-09-01"},
+            {"account_id": "A3", "route": "investor", "detail": "is backed by Westway Partners", "source": ""}])
+        self.run_play(self.play(id="rel", type="relationship",
+                                route_priority=["investor", "partner", "mutual_connection"]))
+        self.rows = self.enroll("rel") if (self.ws / "plays/rel/enroll.csv").exists() else {}
+
+    def test_three_routes_give_one_row_with_the_primary_and_the_rest_in_context(self):
+        proposed = [r for r in self.rows.values() if r["account_id"] == "A1" and r["rank"]]
+        self.assertEqual(len(proposed), 1, self.rows)
+        r = proposed[0]
+        self.assertEqual(r["route"], "investor")
+        self.assertEqual(r["context"], "partner: runs on the same accounting platform; "
+                                       "mutual_connection: shares a board member with your CFO")
+        self.assertEqual(json.loads(r["variables"])["trigger_fact"], "Acct A1 is backed by Northfield Capital")
+
+    def test_the_trigger_line_never_claims_a_referral(self):
+        v = json.loads(self.rows.get("b2", {}).get("variables") or "{}")
+        self.assertEqual(v.get("trigger_fact"), "")
+        self.assertEqual(v.get("route_detail"), "")    # check finding 5 (round 1): no template can reuse the words
+        self.assertIn("introduced us", self.report("rel"))
+
+    def test_an_unsourced_route_is_not_used_and_the_funnel_adds_up(self):
+        self.assertNotIn("b3", self.rows)
+        self.assertIn("route investor at A3 has no source", self.report("rel"))
+        self.assertIn("The counts add up.", (self.ws / "plays/rel/funnel.md").read_text())
+
+
+class SequenceChangeTests(Base):
+    """Recheck finding 2 (round 2): someone approved stays on the sequence they were approved in."""
+
+    def test_a_changed_play_sequence_keeps_approved_people_on_their_own(self):
+        seqs = json.loads((self.ws / "outreach/sequences.json").read_text())
+        seqs["sequences"].append({"id": "seq-b", "variables": {"first_name": {}}, "steps": [{"day": 1}, {"day": 2}]})
+        (self.ws / "outreach/sequences.json").write_text(json.dumps(seqs))
+        self.book([person("a", "A1")], [account("A1")])
+        self.signals([sig("A1")])
+        path = self.play()
+        self.run_play(path)
+        rows = read(self.ws / "plays/p1/enroll.csv")
+        rows[0]["approved"] = "yes"
+        start = rows[0]["sequence_start"]
+        write(self.ws / "plays/p1/enroll.csv", list(rows[0].keys()), rows)
+        data = json.loads(path.read_text())
+        data["sequence"] = "seq-b"
+        path.write_text(json.dumps(data))
+        self.run_play(path)
+        r = self.enroll()["a"]
+        self.assertEqual((r["sequence"], r["sequence_start"], r["approved"], r["drop_reason"]), ("seq-a", start, "yes", ""))
+        self.assertIn("stays on seq-a", self.report())
+
+
+class EventFollowUpTests(Base):
+    """S6b, method 11: after an event, attended, registered but absent and interested get different sequences."""
+
+    def setUp(self):
+        super().setUp()
+        seqs = json.loads((self.ws / "outreach/sequences.json").read_text())
+        for sid in ("seq-att", "seq-abs", "seq-int"):
+            seqs["sequences"].append({"id": sid, "variables": {"first_name": {}}, "steps": [{"day": 1}, {"day": 3}]})
+        (self.ws / "outreach/sequences.json").write_text(json.dumps(seqs))
+        write(self.ws / "input/events.csv", ["event_id", "name", "date", "city", "area_codes", "topic", "personas", "status"],
+              [{"event_id": "E1", "name": "Breakfast", "date": "2026-10-10", "city": "Chicago", "area_codes": "312",
+                "personas": "cfo", "status": "confirmed"}])
+        self.book([person("a1", "A1"), person("n1", "A1", role="champion"), person("a2", "A2", phone="+1-206-555-0100"),
+                   person("a3", "A3")], [account("A1"), account("A2"), account("A3")])
+        write(self.ws / "input/attendance.csv", ["event_id", "person_id", "attendance"], [
+            {"event_id": "E1", "person_id": "a1", "attendance": "attended"},
+            {"event_id": "E1", "person_id": "a2", "attendance": "registered_absent"},
+            {"event_id": "E1", "person_id": "a3", "attendance": "interested"}])
+
+    def after(self, **event):
+        cfg = {"event_id": "E1", "phase": "after",
+               "sequences_by_attendance": {"attended": "seq-att", "registered_absent": "seq-abs", "interested": "seq-int"}}
+        cfg.update(event)
+        return self.play(id="after", type="event", event=cfg)
+
+    def test_three_attendance_states_route_to_three_sequences(self):
+        self.run_play(self.after())
+        rows = self.enroll("after")
+        got = {pid: (rows.get(pid, {}).get("rank", "") != "", rows.get(pid, {}).get("sequence", "")) for pid in ("a1", "a2", "a3")}
+        self.assertEqual(got, {"a1": (True, "seq-att"), "a2": (True, "seq-abs"), "a3": (True, "seq-int")})
+
+    def test_a_person_with_no_attendance_row_is_a_counted_drop(self):
+        self.run_play(self.after())
+        self.assertEqual(self.enroll("after").get("n1", {}).get("drop_reason"), "no attendance record for E1")
+        self.assertIn("The counts add up.", (self.ws / "plays/after/funnel.md").read_text())
+
+    def test_a_rerun_keeps_approved_people_on_their_attendance_sequence(self):
+        # Check finding 1 (round 1): after approval the book carries each person's attendance sequence.
+        # A rerun must treat that as this play's own sequence, not as a sequence elsewhere.
+        path = self.after()
+        self.run_play(path)
+        rows = read(self.ws / "plays/after/enroll.csv")
+        for r in rows:
+            if r["rank"]:
+                r["approved"] = "yes"
+        write(self.ws / "plays/after/enroll.csv", list(rows[0].keys()), rows)
+        seq_of = {r["person_id"]: r["sequence"] for r in rows if r["rank"]}
+        people = read(self.ws / "book/people.csv")
+        for r in people:
+            r["sequence"] = seq_of.get(r["person_id"], r["sequence"])
+        write(self.ws / "book/people.csv", PEOPLE, people)
+        self.run_play(path)
+        again = self.enroll("after")
+        got = {pid: (again[pid]["drop_reason"], again[pid]["sequence"], again[pid]["approved"]) for pid in seq_of}
+        self.assertEqual(got, {"a1": ("", "seq-att", "yes"), "a2": ("", "seq-abs", "yes"), "a3": ("", "seq-int", "yes")})
+
+    def test_two_attendance_states_may_not_share_a_sequence(self):
+        # Check finding 2 (round 1): the three groups never share one message.
+        path = self.after(sequences_by_attendance={"attended": "seq-a", "registered_absent": "seq-a",
+                                                   "interested": "seq-int"})
+        with self.assertRaises(ValueError) as ctx:
+            self.run_play(path)
+        self.assertIn("seq-a", str(ctx.exception))
+        self.assertEqual(sorted(x.name for x in path.parent.iterdir()), ["play.json"])
+
+    def test_an_after_event_play_needs_a_sequence_per_state(self):
+        with self.assertRaises(ValueError) as ctx:
+            self.run_play(self.after(sequences_by_attendance={}))
+        self.assertIn("sequences_by_attendance", str(ctx.exception))
+
+
+EVAL_COLS = ["account_id", "person_id", "date", "outcome", "reason", "revisit_after", "source"]
+
+
+class PastEvaluationTests(Base):
+    """S6b, method 12: reopen past evaluations on their revisit date; unsure matches go to exceptions.csv."""
+
+    def setUp(self):
+        super().setUp()
+        self.book([person("p1", "A1"), person("p2", "A2"), person("p3", "A3")], [account("A1"), account("A2"), account("A3")])
+        write(self.ws / "input/past-evaluations.csv", EVAL_COLS, [
+            {"account_id": "A1", "person_id": "p1", "date": "2026-03-01", "outcome": "lost",
+             "reason": "budget frozen until the new fiscal year", "revisit_after": "2026-09-01", "source": "crm opp 101"},
+            {"account_id": "A2", "person_id": "p2", "date": "2026-04-01", "outcome": "lost",
+             "reason": "chose to wait a year", "revisit_after": "2026-12-01", "source": "crm opp 102"},
+            {"account_id": "A9", "person_id": "", "date": "2026-02-01", "outcome": "lost", "reason": "timing",
+             "revisit_after": "2026-06-01", "source": "crm opp 109"},
+            {"account_id": "A3", "person_id": "p9", "date": "2026-05-01", "outcome": "no_decision", "reason": "unclear",
+             "revisit_after": "2026-07-01", "source": "crm opp 103"}])
+        self.run_play(self.play(id="reopen", type="reactivation", reactivation={"source": "past_evaluations"}))
+        path = self.ws / "plays/reopen/enroll.csv"
+        self.rows = self.enroll("reopen") if path.exists() else {}
+
+    def test_the_reason_fills_the_reopening_variable(self):
+        r = self.rows.get("p1", {})
+        self.assertTrue(r.get("rank"))
+        v = json.loads(r.get("variables") or "{}")
+        self.assertEqual((v.get("reopen_reason"), v.get("evaluation_outcome"), v.get("evaluation_date")),
+                         ("budget frozen until the new fiscal year", "lost", "2026-03-01"))
+
+    def test_a_revisit_date_in_the_future_holds_the_account(self):
+        self.assertNotIn("p2", self.rows)
+        self.assertIn("revisit after 2026-12-01", self.report("reopen"))
+
+    def test_unmatched_evaluations_land_in_exceptions_never_guessed(self):
+        path = self.ws / "plays/reopen/exceptions.csv"
+        got = {(r["account_id"], r["problem"]) for r in read(path)} if path.exists() else set()
+        self.assertEqual(got, {("A9", "account A9 is not in the book"), ("A3", "person p9 is not in the book at A3")})
+        self.assertNotIn("p3", self.rows)
+
+
+class SprintTests(Base):
+    """S6b, method 19: a one-account blitz needs a meeting objective, and the report names both next steps."""
+
+    def setUp(self):
+        super().setUp()
+        self.book([person("a", "A1"), person("b", "A2")], [account("A1"), account("A2")])
+
+    def test_a_one_account_blitz_without_an_objective_is_refused_and_writes_nothing(self):
+        path = self.play(id="sprint", type="blitz", accounts=["A1"])
+        with self.assertRaises(ValueError) as ctx:
+            self.run_play(path)
+        self.assertIn("objective", str(ctx.exception))
+        written = sorted(p.name for p in path.parent.iterdir())
+        self.assertEqual(written, ["play.json"])
+
+    def test_the_report_names_the_objective_and_the_next_step_after_a_reply_and_after_silence(self):
+        self.run_play(self.play(id="sprint", type="blitz", accounts=["A1"],
+                                objective="a first meeting with the finance lead",
+                                branches={"reply": "book the meeting and brief the account owner",
+                                          "silence": "try the controller with a smaller ask"}))
+        text = self.report("sprint")
+        self.assertIn("Objective: a first meeting with the finance lead", text)
+        self.assertIn("After a reply: book the meeting and brief the account owner", text)
+        self.assertIn("After silence: try the controller with a smaller ask", text)
+        self.assertIn("not checked by the script", text)
+
+    def test_a_blitz_over_two_accounts_needs_no_objective(self):
+        self.assertEqual(self.run_play(self.play(id="two", type="blitz", accounts=["A1", "A2"]))["proposed"], 2)
 
 
 class ExampleTests(unittest.TestCase):

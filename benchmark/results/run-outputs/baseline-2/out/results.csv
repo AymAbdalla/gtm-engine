@@ -1,0 +1,501 @@
+person_id,bucket,reason
+P0001,enrich,"email domain aldercrest-partners.example belongs to A012 (Aldercrest Partners), not linked account"
+P0002,later,account A048 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0003,quarantine,"likely same person as P0342, who is do-not-contact (status do_not_contact)"
+P0004,ready,in profile; Controller (champion); contact data verified
+P0005,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0006,ready,in profile; Controller (champion); contact data verified
+P0007,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0008,ready,in profile; Controller (champion); contact data verified
+P0009,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0010,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0011,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0012,ready,in profile; Procurement lead (influencer); contact data verified
+P0013,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0014,ready,in profile; Controller (champion); contact data verified
+P0015,ready,in profile; Controller (champion); contact data verified
+P0016,ready,in profile; Accounts Payable Manager (influencer); contact data verified; kept as primary; P0102 is an exact duplicate to merge
+P0017,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0018,quarantine,"likely same person as P0316, who is do-not-contact (notes say prospect asked not to be contacted)"
+P0019,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0020,later,account A010 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0021,review,"possible duplicate of P0101 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0022,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0023,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0024,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0025,ready,in profile; Controller (champion); contact data verified
+P0026,later,account A026 already has 3 higher-ranked ready contacts (cap 3); CFO / VP Finance
+P0027,ready,in profile; Controller (champion); contact data verified
+P0028,review,"possible duplicate of P0068 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0029,ready,in profile; Controller (champion); contact data verified
+P0030,ready,in profile; Controller (champion); contact data verified
+P0031,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0032,later,account A048 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0033,ready,in profile; Controller (champion); contact data verified
+P0034,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0035,ready,in profile; Controller (champion); contact data verified
+P0036,ready,in profile; Controller (champion); contact data verified
+P0037,later,account A092 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0038,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0039,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0040,quarantine,tag moved (left company)
+P0041,later,account A019 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0042,ready,in profile; Controller (champion); contact data verified
+P0043,review,"possible duplicate of P0370 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0044,ready,in profile; Controller (champion); contact data verified
+P0045,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0046,ready,in profile; Controller (champion); contact data verified
+P0047,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0048,ready,in profile; Controller (champion); contact data verified
+P0049,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0050,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0051,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0052,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0053,ready,in profile; Controller (champion); contact data verified
+P0054,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0055,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0056,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0057,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0058,quarantine,tag dnc_all
+P0059,later,account A015 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0060,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0061,ready,in profile; Controller (champion); contact data verified
+P0062,later,account A096 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0063,ready,in profile; Controller (champion); contact data verified
+P0064,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0065,later,account A040 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0066,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0067,ready,in profile; Controller (champion); contact data verified
+P0068,review,"possible duplicate of P0028 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0069,quarantine,title 'IT Manager - Europe' covers a region outside US/CA
+P0070,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0071,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0072,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0073,later,account A067 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0074,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0075,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0076,ready,in profile; Procurement lead (influencer); contact data verified
+P0077,review,"possible duplicate of P0261 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0078,review,"possible duplicate of P0479 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0079,ready,in profile; Controller (champion); contact data verified
+P0080,ready,in profile; Procurement lead (influencer); contact data verified
+P0081,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0082,later,account A010 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0083,quarantine,status do_not_contact
+P0084,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0085,quarantine,tag opted_out
+P0086,quarantine,notes say prospect asked not to be contacted
+P0087,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0088,quarantine,status left
+P0089,ready,in profile; Controller (champion); contact data verified
+P0090,later,account A019 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0091,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0092,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0093,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0094,later,account A032 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0095,ready,in profile; Procurement lead (influencer); contact data verified
+P0096,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0097,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0098,later,account A049 already has 3 higher-ranked ready contacts (cap 3); Controller
+P0099,quarantine,account size 140 outside 200-2000 band
+P0100,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0101,review,"possible duplicate of P0021 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0102,review,exact duplicate of P0016 (same email/LinkedIn/phone); confirm merge
+P0103,ready,in profile; Procurement lead (influencer); contact data verified
+P0104,enrich,last touch date 2027-02-11 is in the future
+P0105,later,account A084 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0106,ready,in profile; Procurement lead (influencer); contact data verified
+P0107,ready,in profile; Procurement lead (influencer); contact data verified
+P0108,review,"possible duplicate of P0383 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0109,ready,in profile; Controller (champion); contact data verified
+P0110,later,account A073 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0111,ready,in profile; Controller (champion); contact data verified
+P0112,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0113,enrich,last touch date 2026-12-15 is in the future
+P0114,ready,in profile; Controller (champion); contact data verified; kept as primary; P0236 is an exact duplicate to merge
+P0115,later,account A056 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0116,later,account A047 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0117,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0118,later,account A076 already has 3 higher-ranked ready contacts (cap 3); Controller
+P0119,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0120,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0121,ready,in profile; Procurement lead (influencer); contact data verified
+P0122,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0123,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0124,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0125,later,account A062 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0126,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0127,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0128,later,account A094 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0129,enrich,country IN conflicts with US/CA phone/timezone/account
+P0130,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0131,quarantine,tag opted_out
+P0132,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0133,quarantine,account is an existing customer
+P0134,later,account A088 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0135,enrich,"personal/freemail email, need work email"
+P0136,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0137,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0138,ready,in profile; Controller (champion); contact data verified
+P0139,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0140,later,account A050 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0141,ready,in profile; Controller (champion); contact data verified
+P0142,later,account A056 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0143,enrich,account A178 not found in accounts.csv
+P0144,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0145,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0146,ready,in profile; Controller (champion); contact data verified
+P0147,later,account A094 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0148,later,account A045 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0149,enrich,title missing
+P0150,ready,in profile; Controller (champion); contact data verified
+P0151,later,account A101 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0152,ready,in profile; Controller (champion); contact data verified
+P0153,later,account A009 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0154,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0155,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0156,ready,in profile; Controller (champion); contact data verified
+P0157,quarantine,tag dnc_all
+P0158,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0159,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0160,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0161,ready,in profile; Controller (champion); contact data verified
+P0162,later,account A091 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0163,later,account A106 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0164,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0165,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0166,enrich,email bounced; phone malformed (+1-305-555-01O8)
+P0167,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0168,review,"possible duplicate of P0204 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0169,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0170,ready,in profile; Controller (champion); contact data verified
+P0171,later,account A083 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0172,enrich,title missing
+P0173,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0174,ready,in profile; Procurement lead (influencer); contact data verified
+P0175,later,account A062 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0176,later,account A009 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0177,later,account A038 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0178,ready,in profile; Accounts Payable Manager (influencer); contact data verified; kept as primary; P0454 is an exact duplicate to merge
+P0179,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0180,enrich,country DE conflicts with US/CA phone/timezone/account
+P0181,ready,in profile; Controller (champion); contact data verified
+P0182,enrich,title missing
+P0183,later,account A113 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0184,later,account A085 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0185,later,account A103 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0186,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0187,later,account A048 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0188,ready,in profile; Controller (champion); contact data verified
+P0189,ready,in profile; Controller (champion); contact data verified
+P0190,ready,in profile; Controller (champion); contact data verified
+P0191,enrich,"personal/freemail email, need work email"
+P0192,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0193,enrich,title missing
+P0194,quarantine,status left
+P0195,ready,in profile; Controller (champion); contact data verified
+P0196,ready,in profile; Controller (champion); contact data verified
+P0197,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0198,ready,in profile; Procurement lead (influencer); contact data verified
+P0199,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0200,later,account A074 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0201,ready,in profile; Controller (champion); contact data verified
+P0202,later,account A009 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0203,review,"possible duplicate of P0487 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0204,review,"possible duplicate of P0168 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0205,later,account A012 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0206,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0207,ready,in profile; Controller (champion); contact data verified
+P0208,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0209,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0210,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0211,ready,in profile; Controller (champion); contact data verified
+P0212,later,account A094 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0213,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0214,ready,in profile; Controller (champion); contact data verified
+P0215,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0216,ready,in profile; Controller (champion); contact data verified
+P0217,ready,in profile; Controller (champion); contact data verified
+P0218,enrich,account A171 not found in accounts.csv
+P0219,enrich,account A157 not found in accounts.csv
+P0220,ready,in profile; Controller (champion); contact data verified
+P0221,ready,in profile; Procurement lead (influencer); contact data verified
+P0222,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0223,ready,in profile; Controller (champion); contact data verified
+P0224,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0225,quarantine,title 'Former IT Director' shows no longer in role
+P0226,quarantine,title 'CFO (retired)' shows no longer in role
+P0227,later,account A083 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0228,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0229,quarantine,notes say prospect asked not to be contacted
+P0230,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0231,enrich,"email domain lindenpoint-components.example belongs to A039 (Lindenpoint Components), not linked account"
+P0232,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0233,ready,in profile; Controller (champion); contact data verified
+P0234,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0235,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0236,review,exact duplicate of P0114 (same email/LinkedIn/phone); confirm merge
+P0237,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0238,quarantine,"likely same person as P0083, who is do-not-contact (status do_not_contact)"
+P0239,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0240,ready,in profile; Controller (champion); contact data verified
+P0241,enrich,"email domain glenwood-services.example belongs to A040 (Glenwood Services), not linked account"
+P0242,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0243,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0244,quarantine,status do_not_contact
+P0245,later,account A113 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0246,later,account A092 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0247,later,account A041 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0248,later,account A082 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0249,quarantine,notes say person left the company
+P0250,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0251,quarantine,notes say person left the company
+P0252,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0253,quarantine,title 'Sales Representative' is not a buyer
+P0254,ready,in profile; Procurement lead (influencer); contact data verified
+P0255,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0256,quarantine,title 'Former CFO' shows no longer in role
+P0257,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0258,later,account A036 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0259,quarantine,notes say person left the company
+P0260,later,account A012 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0261,review,"possible duplicate of P0077 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0262,later,account A060 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0263,later,account A074 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0264,later,account A049 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0265,enrich,email status invalid; email score 17 below 80; phone missing
+P0266,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0267,enrich,"personal/freemail email, need work email"
+P0268,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0269,ready,in profile; Procurement lead (influencer); contact data verified
+P0270,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0271,later,account A083 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0272,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0273,review,"possible duplicate of P0353 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0274,later,account A040 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0275,ready,in profile; Controller (champion); contact data verified
+P0276,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0277,ready,in profile; Controller (champion); contact data verified
+P0278,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0279,quarantine,account industry 'government' outside target profile
+P0280,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0281,ready,in profile; Controller (champion); contact data verified
+P0282,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0283,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0284,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0285,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0286,later,account A041 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0287,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0288,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0289,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0290,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0291,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0292,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0293,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0294,later,account A085 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0295,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0296,ready,in profile; Accounts Payable Manager (influencer); contact data verified; kept as primary; P0376 is an exact duplicate to merge
+P0297,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0298,later,account A096 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0299,ready,in profile; Controller (champion); contact data verified
+P0300,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0301,enrich,country MX conflicts with US/CA phone/timezone/account
+P0302,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0303,quarantine,title 'Procurement Intern' is not a buyer
+P0304,enrich,last touch date 2026-11-03 is in the future
+P0305,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0306,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0307,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0308,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0309,ready,in profile; Controller (champion); contact data verified
+P0310,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0311,later,account A056 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0312,ready,in profile; Controller (champion); contact data verified
+P0313,ready,in profile; Controller (champion); contact data verified
+P0314,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0315,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0316,quarantine,notes say prospect asked not to be contacted
+P0317,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0318,later,account A011 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0319,later,account A026 already has 3 higher-ranked ready contacts (cap 3); Controller
+P0320,ready,in profile; Controller (champion); contact data verified
+P0321,ready,in profile; Controller (champion); contact data verified
+P0322,quarantine,notes say prospect asked not to be contacted
+P0323,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0324,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0325,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0326,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0327,later,account A083 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0328,enrich,"email domain heroncrest-systems.example belongs to A071 (Heroncrest Systems), not linked account"
+P0329,later,account A009 already has 3 higher-ranked ready contacts (cap 3); Controller
+P0330,ready,in profile; Controller (champion); contact data verified
+P0331,ready,in profile; Controller (champion); contact data verified
+P0332,ready,in profile; Controller (champion); contact data verified
+P0333,enrich,title missing
+P0334,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0335,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0336,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0337,later,account A056 already has 3 higher-ranked ready contacts (cap 3); Controller
+P0338,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0339,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0340,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0341,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0342,quarantine,status do_not_contact
+P0343,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0344,ready,in profile; Controller (champion); contact data verified
+P0345,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0346,ready,in profile; Controller (champion); contact data verified
+P0347,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0348,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0349,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0350,ready,in profile; Controller (champion); contact data verified
+P0351,quarantine,"title 'Controller, APAC' covers a region outside US/CA"
+P0352,ready,in profile; Procurement lead (influencer); contact data verified
+P0353,review,"possible duplicate of P0273 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0354,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0355,quarantine,notes say prospect asked not to be contacted
+P0356,quarantine,"title 'Procurement Manager, LATAM' covers a region outside US/CA"
+P0357,ready,in profile; Controller (champion); contact data verified
+P0358,ready,in profile; Controller (champion); contact data verified
+P0359,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0360,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0361,later,account A081 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0362,ready,in profile; Controller (champion); contact data verified
+P0363,enrich,email status invalid; email score 8 below 80; phone missing
+P0364,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0365,enrich,"personal/freemail email, need work email"
+P0366,enrich,account A150 not found in accounts.csv
+P0367,ready,in profile; Controller (champion); contact data verified
+P0368,ready,in profile; Controller (champion); contact data verified
+P0369,enrich,country FR conflicts with US/CA phone/timezone/account
+P0370,review,"possible duplicate of P0043 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0371,ready,in profile; Controller (champion); contact data verified
+P0372,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0373,ready,in profile; Controller (champion); contact data verified
+P0374,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0375,quarantine,title 'Finance Student Worker' is not a buyer
+P0376,review,exact duplicate of P0296 (same email/LinkedIn/phone); confirm merge
+P0377,ready,in profile; Controller (champion); contact data verified
+P0378,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0379,ready,in profile; Controller (champion); contact data verified
+P0380,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0381,ready,in profile; Procurement lead (influencer); contact data verified
+P0382,ready,in profile; Procurement lead (influencer); contact data verified
+P0383,review,"possible duplicate of P0108 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0384,later,account A085 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0385,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0386,quarantine,status do_not_contact
+P0387,later,account A082 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0388,later,account A057 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0389,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0390,later,account A073 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0391,ready,in profile; Procurement lead (influencer); contact data verified
+P0392,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0393,later,account A019 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0394,quarantine,title 'Accounts Payable Intern' is not a buyer
+P0395,ready,in profile; Controller (champion); contact data verified
+P0396,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0397,quarantine,"title 'Finance Director, ANZ' covers a region outside US/CA"
+P0398,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0399,ready,in profile; Controller (champion); contact data verified
+P0400,ready,in profile; Controller (champion); contact data verified
+P0401,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0402,later,account A057 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0403,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0404,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0405,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0406,enrich,last touch date 2026-10-28 is in the future
+P0407,later,account A040 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0408,quarantine,tag opted_out
+P0409,ready,in profile; Procurement lead (influencer); contact data verified
+P0410,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0411,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0412,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0413,ready,in profile; Procurement lead (influencer); contact data verified
+P0414,quarantine,notes say person left the company
+P0415,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0416,later,account A060 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0417,quarantine,notes say person left the company
+P0418,later,account A062 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0419,ready,in profile; Controller (champion); contact data verified
+P0420,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0421,quarantine,status left
+P0422,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0423,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0424,later,account A092 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0425,ready,in profile; Controller (champion); contact data verified
+P0426,ready,in profile; Controller (champion); contact data verified
+P0427,later,account A056 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0428,ready,in profile; Controller (champion); contact data verified
+P0429,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0430,later,account A015 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0431,later,account A011 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0432,quarantine,title 'Retired VP Finance' shows no longer in role
+P0433,ready,in profile; Controller (champion); contact data verified
+P0434,later,account A040 already has 3 higher-ranked ready contacts (cap 3); Controller
+P0435,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0436,enrich,email bounced; phone malformed (+1-604-555-01O4)
+P0437,ready,in profile; Controller (champion); contact data verified
+P0438,quarantine,"likely same person as P0229, who is do-not-contact (notes say prospect asked not to be contacted)"
+P0439,ready,in profile; Controller (champion); contact data verified
+P0440,later,account A026 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0441,review,"possible duplicate of P0464 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0442,ready,in profile; Controller (champion); contact data verified
+P0443,later,account A062 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0444,quarantine,title 'Account Executive' is not a buyer
+P0445,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0446,ready,in profile; Controller (champion); contact data verified
+P0447,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0448,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0449,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0450,later,account A083 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0451,later,account A088 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0452,ready,in profile; Procurement lead (influencer); contact data verified
+P0453,ready,in profile; Controller (champion); contact data verified
+P0454,review,exact duplicate of P0178 (same email/LinkedIn/phone); confirm merge
+P0455,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0456,ready,in profile; Controller (champion); contact data verified
+P0457,ready,in profile; Controller (champion); contact data verified
+P0458,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0459,quarantine,"likely same person as P0085, who is do-not-contact (tag opted_out)"
+P0460,later,account A079 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0461,later,account A049 already has 3 higher-ranked ready contacts (cap 3); Accounts Payable Manager
+P0462,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0463,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0464,review,"possible duplicate of P0441 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0465,quarantine,account size 4800 outside 200-2000 band
+P0466,enrich,"personal/freemail email, need work email"
+P0467,later,account A092 already has 3 higher-ranked ready contacts (cap 3); Controller
+P0468,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0469,enrich,account A164 not found in accounts.csv
+P0470,quarantine,title 'Ex-Controller' shows no longer in role
+P0471,ready,in profile; Controller (champion); contact data verified
+P0472,quarantine,account country GB outside target profile
+P0473,later,account A025 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0474,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0475,quarantine,tag moved (left company)
+P0476,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0477,ready,in profile; Controller (champion); contact data verified
+P0478,enrich,last touch date 2027-01-20 is in the future
+P0479,review,"possible duplicate of P0078 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0480,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0481,enrich,country GB conflicts with US/CA phone/timezone/account
+P0482,ready,in profile; Controller (champion); contact data verified
+P0483,enrich,email status invalid; email score 19 below 80; phone missing
+P0484,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified; kept as primary; P0486 is an exact duplicate to merge
+P0485,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0486,review,exact duplicate of P0484 (same email/LinkedIn/phone); confirm merge
+P0487,review,"possible duplicate of P0203 (name variant/different email, shared LinkedIn or phone); decide which record is correct"
+P0488,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0489,later,account A106 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0490,quarantine,status do_not_contact
+P0491,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0492,later,account A015 already has 3 higher-ranked ready contacts (cap 3); Controller
+P0493,later,account A022 already has 3 higher-ranked ready contacts (cap 3); Procurement lead
+P0494,ready,in profile; IT Director / Head of IT (technical_gatekeeper); contact data verified
+P0495,ready,in profile; Controller (champion); contact data verified
+P0496,enrich,"email domain emberline-clinics.example belongs to A009 (Emberline Clinics), not linked account"
+P0497,ready,in profile; Accounts Payable Manager (influencer); contact data verified
+P0498,later,account A105 already has 3 higher-ranked ready contacts (cap 3); IT Director / Head of IT
+P0499,ready,in profile; CFO / VP Finance (decision_maker); contact data verified
+P0500,quarantine,title 'AP Manager UK' covers a region outside US/CA

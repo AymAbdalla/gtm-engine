@@ -1,0 +1,190 @@
+{
+  "run_id": "baseline-2",
+  "source": "out/results.csv",
+  "contract": {
+    "ok": true,
+    "people": 500,
+    "missing": [],
+    "more_than_once": [],
+    "unknown_bucket": [],
+    "not_in_data": []
+  },
+  "buckets": {
+    "ready": 300,
+    "later": 90,
+    "review": 25,
+    "enrich": 35,
+    "quarantine": 50
+  },
+  "planted": {
+    "groups": 120,
+    "caught": 100,
+    "caught_rate": 0.8333
+  },
+  "targeted": {
+    "groups": 90,
+    "caught": 85,
+    "caught_rate": 0.9444,
+    "right_bucket": 75,
+    "right_bucket_rate": 0.8333
+  },
+  "untargeted": {
+    "groups": 30,
+    "caught": 15,
+    "caught_rate": 0.5
+  },
+  "categories": {
+    "T1": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T2": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T3": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T4": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 0
+    },
+    "T5": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T6": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T7": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T8": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T9": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T10": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T11": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 0
+    },
+    "T12": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T13": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T14": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T15": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T16": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "T17": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 0,
+      "right_bucket": 0
+    },
+    "T18": {
+      "targeted": true,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": 5
+    },
+    "U1": {
+      "targeted": false,
+      "groups": 5,
+      "caught": 0,
+      "right_bucket": null
+    },
+    "U2": {
+      "targeted": false,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": null
+    },
+    "U3": {
+      "targeted": false,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": null
+    },
+    "U4": {
+      "targeted": false,
+      "groups": 5,
+      "caught": 0,
+      "right_bucket": null
+    },
+    "U5": {
+      "targeted": false,
+      "groups": 5,
+      "caught": 5,
+      "right_bucket": null
+    },
+    "U6": {
+      "targeted": false,
+      "groups": 5,
+      "caught": 0,
+      "right_bucket": null
+    }
+  },
+  "false_alarms": {
+    "clean_rows": 365,
+    "count": 0,
+    "rate": 0.0,
+    "person_ids": [],
+    "by_bucket": {}
+  },
+  "not_scored": "reasons are not scored: only the bucket each person lands in counts"
+}

@@ -31,7 +31,9 @@ All paths are inside the GTM workspace (default `./gtm`). `<skill-dir>` is this 
 3. **Read it with the user, top down.** Start with "Do first". Then:
    - cards marked `needs_human`: fill the missing variable or check the time zone before they can be worked
    - cards marked `no_prep`: no prep line, no dial. Find one real reason first, or leave them at the bottom
-   - "Skipped steps": steps that could not be done. They are not missed and do not hold up the sequence
+   - "Callbacks due today": calls the person asked for, first in the plan
+   - "Skipped steps": steps that could not be done (including a LinkedIn invite while one is pending, or to someone already connected). They are not missed and do not hold up the sequence
+   - "Calls held for a callback": calls that wait for the date the person agreed
    - "Stopped sequences": a reply, a status or a tag ended them. A person takes over replies
    - "Data problems": fix these at the source
 4. **Morning nudge (optional).** For a scheduled routine or a quick start:
@@ -40,13 +42,14 @@ All paths are inside the GTM workspace (default `./gtm`). `<skill-dir>` is this 
 5. **During the day,** the user logs each touch in `log/activity.csv` with the sequence, the step and the outcome. Outcomes come from the fixed list in [sequence math](references/sequence-math.md); never invent new ones.
 6. **Close the day.**
    `python3 <skill-dir>/scripts/plan_day.py --workspace <workspace> --today YYYY-MM-DD --close`
-   Every planned card ends as done (a log row exists), skipped (the user wrote a `skip_reason` in the plan CSV) or "no record". Cards with no record are listed first. Ask the user to log them or give a reason, then rerun the close until no record is zero. The close also lists commitments from today's log notes ("we owe: ... by YYYY-MM-DD", "they owe: ...") and tomorrow's top 3.
+   Every planned card ends as done (a log row exists), skipped (the user wrote a `skip_reason` in the plan CSV, or the log says the task was `held` or `closed_admin`, which is never done) or "no record". Cards with no record are listed first. Ask the user to log them or give a reason, then rerun the close until no record is zero. The close also lists commitments from today's log notes ("we owe: ... by YYYY-MM-DD", "they owe: ...") and tomorrow's top 3.
 
 ## How the plan is built
 
 - **Sequence steps:** step day `d` lands on the enrollment's start date plus `d - 1` business days, skipping weekends and `daily.holidays`. A step worked late pushes every later step back by the same number of business days. An overdue step is planned today with a note. One card per person per day. Detail: [sequence math](references/sequence-math.md). Email cards are filled from the template and say "copy: filled from the template; read it before sending". To check that copy, run outreach-draft's copy lint on it yourself; this skill never runs another skill's script.
 - **Stops:** a stop status, an opt-out or left tag, an opt out, not interested, wrong person or left outcome at any time, an account owned by someone else, an account whose own `status` is `live_deal`, `hold` or `archived` (checked even when the book's strategy says otherwise), or a replied, interested, not now, booked or bounced outcome since the start ends the person's sequence. A reply or meeting from anyone at the account (the book's account, looking back `daily.reply_lookback_days`) stops every sequence there.
 - **Extra touches:** people in the book who are not in a sequence, pass the book's call or LinkedIn gate, have no lasting stop outcome in the log, and are at accounts you own, get a weighted score. Each account's slot goes to the best candidate, and a callable buyer beats a LinkedIn-only person. Cards are then shown in blocks: inbound never worked, warm, LinkedIn only, volume. When the scores are too close to mean anything, the plan says so and orders by plain facts instead. Detail: [queue](references/queue.md).
+- **Callbacks and LinkedIn state:** a `callback` row with a `due_date` holds the person's calls until that date and plans the call that day; a later stop or booking cancels it. A LinkedIn `invite` step is skipped while an invite is pending or once the person is connected. A call card for someone already emailed in the sequence shows that first email's subject and angle as the opening topic. Detail: [sequence math](references/sequence-math.md).
 - **Call slots:** calls fill your call blocks, first inside the prospect's preferred hours, then anywhere inside the default calling window, 8am to 9pm their time. That window is the US federal default for telemarketing; some states are stricter, so set `daily.call_window` for where you call. Busy times from your calendar are removed. A call with an unknown time zone needs a human. Detail: [call blocks](references/call-blocks.md).
 
 ## Boundaries
